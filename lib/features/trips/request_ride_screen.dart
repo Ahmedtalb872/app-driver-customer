@@ -77,8 +77,6 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
 
   RouteEstimate? _route;
   late final TripType _tripType;
-  int _passengerCount = 1;
-  final _noteController = TextEditingController();
 
   bool _loadingPrice = true;
   double? _estimatedPrice;
@@ -154,12 +152,6 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
     _loadPrice();
   }
 
-  @override
-  void dispose() {
-    _noteController.dispose();
-    super.dispose();
-  }
-
   Future<void> _loadPrice() async {
     try {
       final config = await RideRepository.instance.fetchPricingConfig(
@@ -231,10 +223,8 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
         // every ordinary cash/wallet ride left that column null and the
         // captain saw no price at all until after completion.
         estimatedPrice: _estimatedPrice,
-        customerNote: _noteController.text.trim().isEmpty
-            ? null
-            : _noteController.text.trim(),
-        passengerCount: _passengerCount,
+        customerNote: null,
+        passengerCount: 1,
       );
       if (!mounted) return;
       // Fire-and-forget - never blocks the trip flow over this bookkeeping
@@ -301,7 +291,7 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildRouteMap(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             _buildRouteSummary(),
             if (_canOfferSubscription) ...[
               const SizedBox(height: 16),
@@ -310,26 +300,6 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
               const SizedBox(height: 16),
               _buildSelefliOption(),
             ],
-            const SizedBox(height: 20),
-            const Text(
-              'عدد الركاب',
-              style: TextStyle(
-                fontFamily: 'El Messiri',
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
-            ),
-            const SizedBox(height: 10),
-            _buildPassengerStepper(),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _noteController,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'ملاحظة للكابتن (اختياري)',
-                hintText: 'مثال: أنا أمام البوابة الرئيسية',
-              ),
-            ),
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -361,7 +331,7 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
-        height: 190,
+        height: 320,
         child: RealMapWidget(
           interactive: true,
           pickupLat: widget.pickupLat,
@@ -569,36 +539,6 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPassengerStepper() {
-    return Row(
-      children: [
-        IconButton.filledTonal(
-          onPressed: _passengerCount > 1
-              ? () => setState(() => _passengerCount--)
-              : null,
-          icon: const Icon(Icons.remove_rounded),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            '$_passengerCount',
-            style: const TextStyle(
-              fontFamily: 'El Messiri',
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-        ),
-        IconButton.filledTonal(
-          onPressed: _passengerCount < 6
-              ? () => setState(() => _passengerCount++)
-              : null,
-          icon: const Icon(Icons.add_rounded),
         ),
       ],
     );
