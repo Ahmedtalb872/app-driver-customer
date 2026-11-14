@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -175,11 +176,15 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
         // Distance-based only, no time component, and base_fare is a flat
         // rate covering up to base_distance_km outright - matches
         // captain_end_trip's normal-ride formula
-        // (20260815000071_normal_trip_flat_base_distance.sql) so this
-        // estimate is never higher than what actually gets charged.
+        // (20260815000071_normal_trip_flat_base_distance.sql), including its
+        // flat competitive discount for the comfort tier
+        // (20261114000127_apply_flat_discount_to_final_fare.sql), so this
+        // estimate always matches what actually gets charged.
+        const flatDiscount = 20;
         final extraKm = (route.distanceKm - baseDistanceKm).clamp(0, double.infinity);
         final raw = (baseFare + extraKm * pricePerKm) * surge;
-        _estimatedPrice = raw < minimumFare ? minimumFare : raw;
+        final fare = raw < minimumFare ? minimumFare : raw;
+        _estimatedPrice = math.max(fare - flatDiscount, 0);
       }
     } catch (_) {
       // Best effort - the bottom bar falls back to a price-less button.

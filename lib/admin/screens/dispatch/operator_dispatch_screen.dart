@@ -279,7 +279,10 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
     // the pricing table's own formula would otherwise give (originally 5,
     // then 10, now 20 - framed as staying 20 below a competitor's total
     // price) - clamped at 0 rather than ever going negative on a very
-    // cheap/short trip.
+    // cheap/short trip. Mirrored in captain_end_trip (comfort tier only -
+    // 20261114000127_apply_flat_discount_to_final_fare.sql) and in
+    // request_ride_screen.dart's own estimate, so this screen, the
+    // customer app's estimate, and the amount actually charged all agree.
     const flatDiscount = 20;
 
     if (!_needsDestination) {
