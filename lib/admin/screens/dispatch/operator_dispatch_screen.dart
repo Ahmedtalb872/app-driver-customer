@@ -82,7 +82,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
   double? _destLat;
   double? _destLng;
 
-  String _vehicleType = 'economy';
+  String _vehicleType = 'comfort';
   String _paymentMethod = 'cash';
 
   Map<String, dynamic>? _pricing;
@@ -100,10 +100,10 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
 
   bool _dispatching = false;
 
-  // Requested: only offer the "إقتصادية" (economy) tier on this screen -
-  // comfort/family removed from the picker below (which only ever renders
-  // whatever's in this map).
-  static const _vehicleLabels = {'economy': 'إقتصادية'};
+  // Requested: this screen and the customer app should both offer only the
+  // "مريحة" (comfort) tier - economy/family removed from the picker below
+  // (which only ever renders whatever's in this map).
+  static const _vehicleLabels = {'comfort': 'مريحة'};
 
   @override
   void initState() {
