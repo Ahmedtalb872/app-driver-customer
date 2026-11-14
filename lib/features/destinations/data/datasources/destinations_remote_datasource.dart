@@ -243,6 +243,25 @@ class DestinationsRemoteDataSource {
     return List<Map<String, dynamic>>.from(rows as List);
   }
 
+  /// The nearest registered neighborhood/district to a raw point (see
+  /// nearest_place_area, 20260831000086/20261111000120) - null fields mean
+  /// nothing close enough was found (neighborhood needs <~2.2km,
+  /// district falls back to whichever is nearest regardless of distance).
+  Future<Map<String, dynamic>?> fetchNearestPlaceArea(
+    double lat,
+    double lng,
+  ) async {
+    final row = await _client.rpc(
+      'nearest_place_area',
+      params: {'p_lat': lat, 'p_lng': lng},
+    );
+    if (row is List) {
+      if (row.isEmpty) return null;
+      return Map<String, dynamic>.from(row.first as Map);
+    }
+    return row == null ? null : Map<String, dynamic>.from(row as Map);
+  }
+
   Future<List<Map<String, dynamic>>> fetchAllPlaces({
     String? districtId,
     String? categoryId,

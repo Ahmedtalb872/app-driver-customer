@@ -154,10 +154,23 @@ class _LocationSearchFieldState extends State<LocationSearchField> {
       }
 
       final position = await Geolocator.getCurrentPosition();
-      final address = await GeocodingService.instance.reverseGeocode(
+      // A short "بالقرب من <known place>" label reads far better here than
+      // Nominatim's raw multi-part address (street/neighborhood/district/
+      // country all joined with commas) - only falls back to that raw
+      // address, then to a generic label, when nothing is registered
+      // nearby. Either way the pickup point sent is still this exact GPS
+      // fix, not whatever place the label names, so the captain finds the
+      // customer's precise spot on the map regardless of which label won.
+      final nearby = await _repository.nearbyLabel(
         position.latitude,
         position.longitude,
       );
+      final address =
+          nearby ??
+          await GeocodingService.instance.reverseGeocode(
+            position.latitude,
+            position.longitude,
+          );
       if (!mounted) return;
       _select(
         DestinationSuggestion(

@@ -36,7 +36,7 @@
   "deliveryDestMapPicker": "Choisir le point de livraison sur la carte",
   "currentLocationLabel": "Votre position actuelle",
   "locatingInProgress": "Localisation en cours...",
-  "whereToTitle": "Où voulez-vous aller ?",
+  "whereToTitle": "Appuyez ici pour commander votre course",
   "whereToSubtitle": "Course normale ou ouverte",
   "deliveryServiceTitle": "Livraison de colis",
   "deliveryServiceSubtitle": "Je veux livrer un colis au lieu de prendre une course",

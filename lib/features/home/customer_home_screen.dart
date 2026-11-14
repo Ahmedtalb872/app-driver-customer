@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/colors.dart';
 import '../../core/services/geocoding_service.dart';
 import '../../core/services/ride_repository.dart';
+import '../destinations/data/repositories/destination_search_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../providers/app_state_provider.dart';
@@ -28,6 +29,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
   String? _pushedActiveTripId;
+
+  final _destinationSearchRepository = DestinationSearchRepository();
 
   double? _pickupLat;
   double? _pickupLng;
@@ -137,10 +140,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
         _pickupLng = position.longitude;
       });
 
-      final address = await GeocodingService.instance.reverseGeocode(
-        position.latitude,
-        position.longitude,
-      );
+      // A short "بالقرب من <known place>" label reads far better here than
+      // Nominatim's raw multi-part address (street/neighborhood/district/
+      // country all joined with commas) - only falls back to that raw
+      // address when nothing is registered nearby. This is also what
+      // TripPlannerScreen pre-fills its pickup field with, so fixing it
+      // here fixes both places at once.
+      final address =
+          await _destinationSearchRepository.nearbyLabel(
+            position.latitude,
+            position.longitude,
+          ) ??
+          await GeocodingService.instance.reverseGeocode(
+            position.latitude,
+            position.longitude,
+          );
       if (mounted && address != null) {
         setState(() => _pickupAddress = address);
       }

@@ -93,6 +93,26 @@ class DestinationSearchRepository {
     return merged.take(limit).toList();
   }
 
+  /// A short, human-meaningful label for a raw GPS fix that has no exact
+  /// place name of its own - "بالقرب من <الحي>" (or <المقاطعة> when no
+  /// neighborhood is close enough) - instead of a long, multi-part
+  /// reverse-geocoded address. The exact coordinates are still what gets
+  /// sent as the pickup point regardless of this label (see
+  /// LocationSearchField._useCurrentLocation), so the captain still finds
+  /// the customer's precise position on the map either way. Returns null
+  /// (rather than throwing) on any failure or if nothing is registered
+  /// nearby, leaving the caller's own fallback label in place.
+  Future<String?> nearbyLabel(double lat, double lng) async {
+    try {
+      final area = await _dataSource.fetchNearestPlaceArea(lat, lng);
+      final nearest =
+          area?['neighborhood_name'] as String? ?? area?['district_name'] as String?;
+      return (nearest == null || nearest.isEmpty) ? null : 'بالقرب من $nearest';
+    } catch (_) {
+      return null;
+    }
+  }
+
   double _metersBetweenCoords(
     double lat1,
     double lng1,
