@@ -183,7 +183,7 @@ class AdminSidebar extends StatelessWidget {
                   // logo's artwork away - contain always shows the full
                   // mark (same fix as the customer app's login screens).
                   child: Image.asset(
-                    'assets/images/trende-logo-mark.png',
+                    'assets/images/trendride-logo-mark.png',
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -191,7 +191,7 @@ class AdminSidebar extends StatelessWidget {
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'TRENDE',
+                      'Trend Ride',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

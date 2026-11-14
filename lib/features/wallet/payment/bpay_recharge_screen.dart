@@ -184,7 +184,7 @@ class _BpayRechargeScreenState extends State<BpayRechargeScreen> {
                     Row(
                       children: [
                         const Text(
-                          'كود Bpay اترينـد: ',
+                          'كود Bpay اترينـد رايد: ',
                           style: TextStyle(
                             fontSize: 15,
                             fontFamily: 'El Messiri',

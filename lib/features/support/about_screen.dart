@@ -55,14 +55,14 @@ class _AboutScreenState extends State<AboutScreen> {
                 width: 120,
                 height: 120,
                 child: Image.asset(
-                  'assets/images/trende-logo-mark.png',
+                  'assets/images/trendride-logo-mark.png',
                   fit: BoxFit.contain,
                 ),
               ),
             ),
             const SizedBox(height: 20),
             const Text(
-              'اترينـد',
+              'اترينـد رايد',
               style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w900,
@@ -90,7 +90,7 @@ class _AboutScreenState extends State<AboutScreen> {
                   children: [
                     _buildInfoRow('رقم الإصدار', _versionLabel),
                     const Divider(height: 1),
-                    _buildInfoRow('المطور', 'TRENDE'),
+                    _buildInfoRow('المطور', 'Trend Ride'),
                   ],
                 ),
               ),
@@ -100,7 +100,7 @@ class _AboutScreenState extends State<AboutScreen> {
               child: Padding(
                 padding: EdgeInsets.all(20.0),
                 child: Text(
-                  'اترينـد هو تطبيق نقل ذكي يربط الزبائن بالكباتن لتوفير رحلات آمنة وسريعة وسهلة داخل المدينة، مع دعم كامل لطرق الدفع المحلية وتتبع مباشر لسير الرحلة.',
+                  'اترينـد رايد هو تطبيق نقل ذكي يربط الزبائن بالكباتن لتوفير رحلات آمنة وسريعة وسهلة داخل المدينة، مع دعم كامل لطرق الدفع المحلية وتتبع مباشر لسير الرحلة.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
@@ -113,7 +113,7 @@ class _AboutScreenState extends State<AboutScreen> {
             ),
             const SizedBox(height: 16),
             const Text(
-              '© 2026 اترينـد. جميع الحقوق محفوظة.',
+              '© 2026 اترينـد رايد. جميع الحقوق محفوظة.',
               style: TextStyle(
                 fontSize: 11,
                 color: AppColors.secondaryText,

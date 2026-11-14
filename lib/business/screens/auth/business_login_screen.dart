@@ -90,7 +90,7 @@ class _BusinessLoginScreenState extends State<BusinessLoginScreen> {
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'بوابة الأعمال - اترينـد',
+                        'بوابة الأعمال - اترينـد رايد',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 20,

@@ -20,7 +20,7 @@ import '../home/customer_home_screen.dart';
 // opens the App Store app to a name search instead of the exact listing.
 const String _androidStoreUrl =
     'https://play.google.com/store/apps/details?id=com.alhudhud.lizeboun';
-const String _iosStoreUrl = 'https://apps.apple.com/search?term=TRENDE';
+const String _iosStoreUrl = 'https://apps.apple.com/search?term=Trend%20Ride';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -31,21 +31,14 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  static const _brandText = 'TRENDE';
-
-  // Drives the loading indicator's fade-in, independent of the logo/brand
-  // animations below.
+  // Drives the loading indicator's fade-in, independent of the logo
+  // animation below.
   late final AnimationController _controller;
   late final Animation<double> _contentFade;
 
   late final AnimationController _logoController;
   late final Animation<double> _logoFade;
   late final Animation<double> _logoScale;
-
-  // Separate controller so "TRENDE" types itself out letter by letter
-  // instead of just fading in with the logo - started a beat after the
-  // logo so the two don't compete for attention at once.
-  late final AnimationController _brandController;
 
   Timer? _navigationTimer;
   Timer? _forceFallbackTimer;
@@ -78,15 +71,7 @@ class _SplashScreenState extends State<SplashScreen>
       end: 1.0,
     ).animate(CurvedAnimation(parent: _logoController, curve: Curves.easeOut));
 
-    _brandController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-
     _logoController.forward();
-    Future.delayed(const Duration(milliseconds: 350), () {
-      if (mounted) _brandController.forward();
-    });
 
     _navigationTimer = Timer(const Duration(milliseconds: 2600), () {
       if (!mounted) return;
@@ -146,7 +131,6 @@ class _SplashScreenState extends State<SplashScreen>
     _forceFallbackTimer?.cancel();
     _controller.dispose();
     _logoController.dispose();
-    _brandController.dispose();
     super.dispose();
   }
 
@@ -296,7 +280,6 @@ class _SplashScreenState extends State<SplashScreen>
               ? width * 0.55
               : height * 0.3;
           final logoWidth = logoWidthCandidate.clamp(140.0, 300.0);
-          final taglineFontSize = (width * 0.038).clamp(13.0, 17.0);
 
           return Stack(
             children: [
@@ -331,41 +314,19 @@ class _SplashScreenState extends State<SplashScreen>
                                               maxWidth: logoWidth,
                                             ),
                                             child: Image.asset(
-                                              // Icon-only crop of the full
-                                              // lockup (no baked-in "TRENDE"
-                                              // text) - the brand name below
-                                              // is its own animated widget.
-                                              'assets/images/trende-logo-icon.png',
+                                              // Full circular badge mark -
+                                              // "Trend Ride" and "اترينـد رايد
+                                              // رايد" are both baked into
+                                              // this artwork itself, unlike
+                                              // the old flat TR monogram, so
+                                              // there's no separate animated
+                                              // brand-text widget below it
+                                              // anymore.
+                                              'assets/images/trendride-logo-mark.png',
                                               width: logoWidth,
                                               fit: BoxFit.contain,
                                             ),
                                           ),
-                                        ),
-                                      ),
-                                      SizedBox(height: logoWidth * 0.1),
-                                      Directionality(
-                                        textDirection: TextDirection.ltr,
-                                        child: AnimatedBuilder(
-                                          animation: _brandController,
-                                          builder: (context, child) {
-                                            final visibleCount =
-                                                (_brandText.length *
-                                                        _brandController.value)
-                                                    .ceil()
-                                                    .clamp(0, _brandText.length);
-                                            return Text(
-                                              _brandText.substring(
-                                                0,
-                                                visibleCount,
-                                              ),
-                                              style: TextStyle(
-                                                fontSize: taglineFontSize + 2,
-                                                fontWeight: FontWeight.bold,
-                                                letterSpacing: 1.2,
-                                                color: AppColors.primary,
-                                              ),
-                                            );
-                                          },
                                         ),
                                       ),
                                     ],

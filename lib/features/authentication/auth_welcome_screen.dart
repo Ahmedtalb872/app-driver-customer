@@ -73,7 +73,7 @@ class AuthWelcomeScreen extends StatelessWidget {
                       ),
                     ),
                     child: Image.asset(
-                      'assets/images/trende-logo-mark.png',
+                      'assets/images/trendride-logo-mark.png',
                       fit: BoxFit.contain,
                     ),
                   ),

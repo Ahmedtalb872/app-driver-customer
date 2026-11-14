@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Brand palette - matches the TRENDE logo's green (#006D36, same value
+  // Brand palette - matches the Trend Ride logo's green (#006D36, same value
   // as the splash screen's brand text, the launcher icon theme_color, and
   // web/manifest.json). Previously left as the old Al Hodhod teal/gold
   // during the rebrand's first pass (logo/text only) - every screen using
