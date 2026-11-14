@@ -79503,7 +79503,7 @@ return A.eM(!1,B.Z,!0,s,new A.ab(B.js,new A.cV(B.fa,s,s,A.d5(A.y("Widget build e
 $S:950}
 A.a9u.prototype={
 F(a){var s=null,r="El Messiri",q=A.h1(a,!0,t.rm),p=$.bGn(),o=A.bC0(B.bh,B.a6,s,B.T,B.c8,B.T,B.l,B.H),n=A.os(s,s,B.bh,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s).ok.OW(r),m=A.os(s,s,B.bh,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s).k4.OW(r),l=A.os(s,s,B.bh,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s,s).x1,k=B.aO.eX(0.08),j=A.b0(20),i=A.j0(s,s,B.H,s,s,s,0,s,s,B.l,s,B.yu,s,s,new A.dh(A.b0(28),B.A),s,s,s,B.yV,s),h=A.m_(s,s,s,s,s,s,s,s,s,B.T,s,B.yu,s,s,new A.dh(A.b0(28),B.A),B.a2m,s,s,B.yV,s),g=A.tx(s,s,s,s,s,s,s,s,s,B.T,s,s,s,s,s,s,s,s,B.b8g,s),f=A.b0(20),e=A.b0(20),d=A.b0(20)
-return new A.A9(p,B.b4l,B.aL8,B.w1,s,s,"Trend Ride",A.os(B.a1v,B.a2A,s,new A.uH(l.a,B.l,k,l.d,2,l.f,new A.dh(j,B.A)),s,o,s,s,s,new A.z8(i),r,s,A.bD4(new A.hC(4,f,B.kU),s,B.aaF,s,new A.hC(4,e,B.kU),new A.hC(4,A.b0(20),B.tq),B.l,!0,new A.hC(4,d,B.a2q),new A.hC(4,A.b0(20),B.a2n),B.iR,B.b7g),new A.Av(h),s,m,B.bD,s,new A.wL(g),n,!0),q.a,B.amr,B.anD,!1,s)}}
+return new A.A9(p,B.b4l,B.aL8,B.w1,s,s,"Trend Ride Client",A.os(B.a1v,B.a2A,s,new A.uH(l.a,B.l,k,l.d,2,l.f,new A.dh(j,B.A)),s,o,s,s,s,new A.z8(i),r,s,A.bD4(new A.hC(4,f,B.kU),s,B.aaF,s,new A.hC(4,e,B.kU),new A.hC(4,A.b0(20),B.tq),B.l,!0,new A.hC(4,d,B.a2q),new A.hC(4,A.b0(20),B.a2n),B.iR,B.b7g),new A.Av(h),s,m,B.bD,s,new A.wL(g),n,!0),q.a,B.amr,B.anD,!1,s)}}
 A.bA1.prototype={
 $1(a){return new A.ym(A.c([],t.oq),A.c([],t.y2),$.af())},
 $S:953}
