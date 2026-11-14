@@ -275,11 +275,12 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
     final minimumFare = (pricing['minimum_fare'] as num?)?.toDouble() ?? 0;
     final surge = (pricing['surge_multiplier'] as num?)?.toDouble() ?? 1.0;
 
-    // Requested: every quoted price on this screen is 10 (MRU) lower than
+    // Requested: every quoted price on this screen is 20 (MRU) lower than
     // the pricing table's own formula would otherwise give (originally 5,
-    // then raised by another 5) - clamped at 0 rather than ever going
-    // negative on a very cheap/short trip.
-    const flatDiscount = 10;
+    // then 10, now 20 - framed as staying 20 below a competitor's total
+    // price) - clamped at 0 rather than ever going negative on a very
+    // cheap/short trip.
+    const flatDiscount = 20;
 
     if (!_needsDestination) {
       // No destination yet - the honest estimate is just the flat base
