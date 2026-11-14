@@ -77767,30 +77767,31 @@ l(){var s=this.y
 s.U$=$.af()
 s.P$=0
 this.au()},
-ER(){var s=0,r=A.k(t.H),q=1,p=[],o=this,n,m,l,k,j,i,h,g,f,e,d,c,b,a
-var $async$ER=A.f(function(a0,a1){if(a0===1){p.push(a1)
+ER(){var s=0,r=A.k(t.H),q=1,p=[],o=this,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0
+var $async$ER=A.f(function(a1,a2){if(a1===1){p.push(a2)
 s=q}for(;;)switch(s){case 0:q=3
 s=6
 return A.d($.qA().um("comfort"),$async$ER)
-case 6:n=a1
+case 6:n=a2
 o.as=n
 m=o.r
 if(n!=null&&m!=null){l=A.c9(J.S(n,"base_fare"))
-e=A.bz(J.S(n,"base_distance_km"))
-d=e==null?null:e
-k=d==null?0:d
+d=A.bz(J.S(n,"base_distance_km"))
+c=d==null?null:d
+k=c==null?0:c
 j=A.c9(J.S(n,"price_per_km"))
 i=A.c9(J.S(n,"minimum_fare"))
-e=A.bz(J.S(n,"surge_multiplier"))
-c=e==null?null:e
-h=c==null?1:c
+d=A.bz(J.S(n,"surge_multiplier"))
+b=d==null?null:d
+h=b==null?1:b
 g=B.e.ea(m.a-k,0,1/0)
 f=(l+g*j)*h
-o.Q=f<i?i:f}q=1
+e=f<i?i:f
+o.Q=Math.max(e-20,0)}q=1
 s=5
 break
 case 3:q=2
-a=p.pop()
+a0=p.pop()
 s=5
 break
 case 2:s=1
