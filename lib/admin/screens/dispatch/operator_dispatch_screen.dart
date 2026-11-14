@@ -4,10 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/geocoding_service.dart';
+import '../../../core/services/google_directions_route_estimator.dart';
 import '../../../core/services/route_estimator.dart';
 import '../../../core/widgets/real_map_widget.dart';
 import '../../../features/destinations/data/models/destination_suggestion.dart';
@@ -194,14 +196,68 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
   }
 
   /// Straight-line (Haversine) distance/duration fallback - see
-  /// [HaversineRouteEstimator]. No live routing API is wired up in this
-  /// project yet, so this is always an estimate, never an actual road
-  /// distance; the UI must label it as such (see `_buildEstimateCard`).
+  /// [HaversineRouteEstimator]. Shown instantly while [_realRoute] (actual
+  /// road distance, via [_directionsEstimator]) is still loading or failed
+  /// to load, so the UI never has to wait on a network call just to show
+  /// a number; the UI must label whichever one is in use (see
+  /// `_buildEstimateCard`'s [RouteEstimate.isEstimate]).
   static const _routeEstimator = HaversineRouteEstimator();
+
+  static final _directionsEstimator = GoogleDirectionsRouteEstimator(
+    apiKey: dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '',
+  );
+
+  // The real route last fetched, and the exact pickup/destination
+  // coordinates (plain doubles, not LatLng - sidesteps relying on that
+  // package's own equality operator) it was fetched for, so a result that
+  // arrives after the operator has already moved on to a different pair
+  // (slow network, stale response) never gets shown against the wrong
+  // points.
+  RouteEstimate? _realRoute;
+  double? _realRouteForPickupLat;
+  double? _realRouteForPickupLng;
+  double? _realRouteForDestLat;
+  double? _realRouteForDestLng;
+
+  bool _realRouteMatchesCurrentPoints() =>
+      _realRouteForPickupLat == _pickupLat &&
+      _realRouteForPickupLng == _pickupLng &&
+      _realRouteForDestLat == _destLat &&
+      _realRouteForDestLng == _destLng;
+
+  Future<void> _maybeLoadRealRoute() async {
+    if (_pickupLat == null || _pickupLng == null) return;
+    if (_destLat == null || _destLng == null) return;
+    if (_realRouteMatchesCurrentPoints()) return;
+    final pickupLat = _pickupLat!;
+    final pickupLng = _pickupLng!;
+    final destLat = _destLat!;
+    final destLng = _destLng!;
+
+    final route = await _directionsEstimator.estimate(
+      pickup: LatLng(pickupLat, pickupLng),
+      destination: LatLng(destLat, destLng),
+    );
+    if (!mounted) return;
+    // Points may have changed again while this call was in flight - only
+    // apply a result that still matches the current pickup/destination.
+    if (_pickupLat != pickupLat || _pickupLng != pickupLng) return;
+    if (_destLat != destLat || _destLng != destLng) return;
+    setState(() {
+      _realRoute = route;
+      _realRouteForPickupLat = pickupLat;
+      _realRouteForPickupLng = pickupLng;
+      _realRouteForDestLat = destLat;
+      _realRouteForDestLng = destLng;
+    });
+  }
 
   RouteEstimate? get _routeEstimate {
     if (_pickupLat == null || _pickupLng == null) return null;
     if (_destLat == null || _destLng == null) return null;
+    if (_realRoute != null && _realRouteMatchesCurrentPoints()) {
+      return _realRoute;
+    }
     return _routeEstimator.estimate(
       pickup: LatLng(_pickupLat!, _pickupLng!),
       destination: LatLng(_destLat!, _destLng!),
@@ -340,6 +396,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
       _pickupLng = point.longitude;
       if (movedToNewPlace) _pickupAddressController.clear();
     });
+    unawaited(_maybeLoadRealRoute());
     _pickupGeocodeDebounce?.cancel();
     _pickupGeocodeDebounce = Timer(const Duration(milliseconds: 700), () {
       _maybeReverseGeocode(
@@ -361,6 +418,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
       _destLng = point.longitude;
       if (movedToNewPlace) _destAddressController.clear();
     });
+    unawaited(_maybeLoadRealRoute());
     _destGeocodeDebounce?.cancel();
     _destGeocodeDebounce = Timer(const Duration(milliseconds: 700), () {
       _maybeReverseGeocode(
@@ -492,6 +550,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
       _pickupOptions = [];
       _pickupSearched = false;
     });
+    unawaited(_maybeLoadRealRoute());
   }
 
   void _selectDestSuggestion(DestinationSuggestion suggestion) {
@@ -502,6 +561,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
       _destOptions = [];
       _destSearched = false;
     });
+    unawaited(_maybeLoadRealRoute());
   }
 
   /// Opens the district->category->place picker (reusing the existing
@@ -516,6 +576,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
       _pickupLat = picked.latitude;
       _pickupLng = picked.longitude;
     });
+    unawaited(_maybeLoadRealRoute());
   }
 
   Future<void> _pickDestinationFromRegistry() async {
@@ -526,6 +587,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
       _destLat = picked.latitude;
       _destLng = picked.longitude;
     });
+    unawaited(_maybeLoadRealRoute());
   }
 
   /// Every unmet requirement for sending the trip, in Arabic, in the order
@@ -1636,8 +1698,11 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                '* تقدير بخط مستقيم (وليست مسافة الطريق الفعلية): '
-                '${_distanceKm!.toStringAsFixed(1)} كم • ${_estimatedDurationMinutes ?? '-'} د تقريباً',
+                ((_routeEstimate?.isEstimate ?? true)
+                        ? '* تقدير بخط مستقيم (وليست مسافة الطريق الفعلية): '
+                        : '* مسافة الطريق الفعلية: ') +
+                    '${_distanceKm!.toStringAsFixed(1)} كم • '
+                        '${_estimatedDurationMinutes ?? '-'} د تقريباً',
                 style: const TextStyle(
                   fontFamily: 'Tajawal',
                   fontSize: 10.5,

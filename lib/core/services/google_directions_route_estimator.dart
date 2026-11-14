@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+import '../config/supabase_config.dart';
 import 'google_api_android_headers.dart';
 import 'route_estimator.dart';
 
@@ -14,15 +15,17 @@ import 'route_estimator.dart';
 /// throwing, so callers can fall back to [HaversineRouteEstimator] the same
 /// way they already handle a failed price fetch.
 ///
-/// Never attempts the call on web: Google's Directions API doesn't send
-/// CORS headers, so a browser-side request would just fail after a real
-/// network round trip for nothing - [kIsWeb] short-circuits to null
-/// immediately instead.
+/// On web, calls Google directly: a browser-side request would fail since
+/// Google's Directions API sends no CORS headers, so this instead routes
+/// through the `get-directions` Supabase Edge Function - the same CORS
+/// workaround [GooglePlacesSearchService] already uses for place search.
+/// [apiKey] is irrelevant on that path (the edge function has its own
+/// server-side key) and can be left empty.
 ///
-/// Reuses the same Android-restricted Maps SDK key already used natively
-/// (see android/app/build.gradle.kts) for this direct REST call too, by
-/// attaching the X-Android-Package/X-Android-Cert headers Google's API
-/// checks an Android-app-restricted key against - see
+/// Off web, reuses the same Android-restricted Maps SDK key already used
+/// natively (see android/app/build.gradle.kts) for this direct REST call
+/// too, by attaching the X-Android-Package/X-Android-Cert headers Google's
+/// API checks an Android-app-restricted key against - see
 /// https://developers.google.com/maps/api-security-best-practices. No
 /// separate Directions-specific key or restriction needed, only "Directions
 /// API" added to the same key's API restrictions in Google Cloud Console.
@@ -35,7 +38,7 @@ class GoogleDirectionsRouteEstimator {
     required LatLng pickup,
     required LatLng destination,
   }) async {
-    if (kIsWeb) return null;
+    if (kIsWeb) return _estimateViaEdgeFunction(pickup, destination);
     if (apiKey.isEmpty) {
       debugPrint(
         'GoogleDirectionsRouteEstimator: GOOGLE_MAPS_API_KEY is empty - '
@@ -104,6 +107,43 @@ class GoogleDirectionsRouteEstimator {
       );
     } catch (e) {
       debugPrint('GoogleDirectionsRouteEstimator: $e');
+      return null;
+    }
+  }
+
+  Future<RouteEstimate?> _estimateViaEdgeFunction(
+    LatLng pickup,
+    LatLng destination,
+  ) async {
+    try {
+      final response = await SupabaseConfig.client.functions.invoke(
+        'get-directions',
+        body: {
+          'originLat': pickup.latitude,
+          'originLng': pickup.longitude,
+          'destLat': destination.latitude,
+          'destLng': destination.longitude,
+        },
+      );
+      final data = response.data;
+      if (data is! Map) return null;
+      final distanceMeters = (data['distanceMeters'] as num?)?.toDouble();
+      final durationSeconds = (data['durationSeconds'] as num?)?.toDouble();
+      final encodedPolyline = data['polyline'] as String?;
+      if (distanceMeters == null || durationSeconds == null) {
+        debugPrint('GoogleDirectionsRouteEstimator (web): ${data['error']}');
+        return null;
+      }
+      return RouteEstimate(
+        distanceKm: distanceMeters / 1000,
+        durationMinutes: (durationSeconds / 60).round().clamp(1, 999),
+        polyline: encodedPolyline != null
+            ? _decodePolyline(encodedPolyline)
+            : [pickup, destination],
+        isEstimate: false,
+      );
+    } catch (e) {
+      debugPrint('GoogleDirectionsRouteEstimator (web): $e');
       return null;
     }
   }
