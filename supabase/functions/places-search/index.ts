@@ -81,6 +81,76 @@ function isWithinNouakchott(lat: number, lng: number): boolean {
   return lat >= MIN_LAT && lat <= MAX_LAT && lng >= MIN_LNG && lng <= MAX_LNG;
 }
 
+function metersBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const earthRadiusM = 6371000;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
+  return earthRadiusM * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+// Requested: label a raw GPS fix (current-location pickup) with the actual
+// nearest real-world place Google knows about - a pharmacy, grocery store,
+// anything recognizable - within a short radius (500m by default, same
+// "بالقرب من" framing as nearest_known_place's own fallback over this
+// app's own, much sparser, places registry). Nearby Search's default
+// ranking is "prominence", not distance - rankby=distance would fix that
+// but requires dropping `radius` entirely and adding a keyword/type/name
+// filter, which would silently exclude many real places. Simpler and more
+// correct here: fetch every candidate within radiusMeters (capped by
+// Google's own `radius` param) and re-sort by real haversine distance
+// ourselves, so "nearest" is actually true.
+async function handleNearby(lat: number, lng: number, radiusMeters: number) {
+  try {
+    const url = new URL(
+      "https://maps.googleapis.com/maps/api/place/nearbysearch/json",
+    );
+    url.searchParams.set("location", `${lat},${lng}`);
+    url.searchParams.set("radius", `${radiusMeters}`);
+    url.searchParams.set("language", "ar");
+    url.searchParams.set("key", GOOGLE_PLACES_SERVER_API_KEY);
+
+    const response = await fetch(url.toString());
+    if (!response.ok) {
+      console.error(`places-search (nearby): HTTP ${response.status} from Google`);
+      return json({ nearest: null });
+    }
+
+    const data = await response.json();
+    if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
+      console.error(
+        `places-search (nearby): Google status "${data.status}"` +
+          (data.error_message ? ` - ${data.error_message}` : ""),
+      );
+      return json({ nearest: null });
+    }
+
+    let best: { title: string; latitude: number; longitude: number; distanceMeters: number } | null = null;
+    for (const row of data.results ?? []) {
+      const placeLat = row.geometry?.location?.lat;
+      const placeLng = row.geometry?.location?.lng;
+      const name = row.name;
+      if (typeof placeLat !== "number" || typeof placeLng !== "number" || !name) {
+        continue;
+      }
+      const distanceMeters = metersBetween(lat, lng, placeLat, placeLng);
+      if (distanceMeters > radiusMeters) continue;
+      if (!best || distanceMeters < best.distanceMeters) {
+        best = { title: name, latitude: placeLat, longitude: placeLng, distanceMeters };
+      }
+    }
+
+    return json({ nearest: best });
+  } catch (e) {
+    console.error(`places-search (nearby): ${e}`);
+    return json({ nearest: null });
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -106,14 +176,28 @@ Deno.serve(async (req: Request) => {
 
   let query = "";
   let limit = 8;
+  let nearbyLat: number | null = null;
+  let nearbyLng: number | null = null;
+  let nearbyRadius = 500;
   try {
     const body = await req.json();
     query = typeof body.query === "string" ? body.query.trim() : "";
     if (typeof body.limit === "number" && body.limit > 0) {
       limit = Math.min(body.limit, 20);
     }
+    if (typeof body.lat === "number" && typeof body.lng === "number") {
+      nearbyLat = body.lat;
+      nearbyLng = body.lng;
+      if (typeof body.radiusMeters === "number" && body.radiusMeters > 0) {
+        nearbyRadius = Math.min(body.radiusMeters, 2000);
+      }
+    }
   } catch {
     return json({ error: "Invalid JSON body" }, 400);
+  }
+
+  if (nearbyLat != null && nearbyLng != null) {
+    return await handleNearby(nearbyLat, nearbyLng, nearbyRadius);
   }
 
   if (!query) return json({ results: [] });

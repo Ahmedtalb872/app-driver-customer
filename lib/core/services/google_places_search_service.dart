@@ -66,4 +66,33 @@ class GooglePlacesSearchService {
       return const [];
     }
   }
+
+  /// The name of the real-world place (business, landmark, ...) Google
+  /// knows about that's actually closest to [lat]/[lng], within
+  /// [radiusMeters] - used to label a raw GPS fix ("بالقرب من <مكان>")
+  /// with something recognizable and genuinely nearby, which this app's
+  /// own, much sparser, places registry (nearest_known_place,
+  /// 20261114000128) often can't offer. Same places-search Edge Function
+  /// as [search], routed through its `lat`/`lng` nearby-search branch
+  /// instead of `query`. Returns null on any failure or if nothing real
+  /// is within range, never throws.
+  Future<String?> nearestPlaceName({
+    required double lat,
+    required double lng,
+    double radiusMeters = 500,
+  }) async {
+    try {
+      final response = await SupabaseConfig.client.functions.invoke(
+        'places-search',
+        body: {'lat': lat, 'lng': lng, 'radiusMeters': radiusMeters},
+      );
+      final data = response.data;
+      if (data is! Map) return null;
+      final nearest = data['nearest'];
+      if (nearest is! Map) return null;
+      return nearest['title'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
 }
