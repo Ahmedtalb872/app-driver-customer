@@ -866,6 +866,13 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
                   destLat: _needsDestination ? _destLat : null,
                   destLng: _needsDestination ? _destLng : null,
                   showRoute: _needsDestination,
+                  // Without this, RealMapWidget falls back to its own
+                  // straight pickup-to-destination line whenever showRoute
+                  // is true - the map always drew that raw line, even once
+                  // the real road route (_routeEstimate, via
+                  // get-directions) had already loaded and the price/
+                  // distance text below was showing the real road distance.
+                  routePolyline: _routeEstimate?.polyline,
                   onMapTap: _handleMapTap,
                   pickupDraggable: true,
                   destDraggable: _needsDestination,
