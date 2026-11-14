@@ -1,11 +1,11 @@
 {
-    "name": "اترينـد - لوحة التحكم",
-    "short_name": "TRENDE",
+    "name": "اترينـد رايد - لوحة التحكم",
+    "short_name": "Trend Ride",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#F8FAFC",
     "theme_color": "#006D36",
-    "description": "لوحة تحكم اترينـد (TRENDE) - إدارة تطبيق النقل الذكي.",
+    "description": "لوحة تحكم اترينـد رايد (Trend Ride) - إدارة تطبيق النقل الذكي.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
