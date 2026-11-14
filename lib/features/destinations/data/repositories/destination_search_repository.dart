@@ -94,16 +94,26 @@ class DestinationSearchRepository {
   }
 
   /// A short, human-meaningful label for a raw GPS fix that has no exact
-  /// place name of its own - "بالقرب من <الحي>" (or <المقاطعة> when no
-  /// neighborhood is close enough) - instead of a long, multi-part
-  /// reverse-geocoded address. The exact coordinates are still what gets
-  /// sent as the pickup point regardless of this label (see
+  /// place name of its own - "بالقرب من <مكان معروف>" - instead of a long,
+  /// multi-part reverse-geocoded address. Prefers an actual nearby
+  /// landmark (pharmacy, market, mosque, ...) over a district/neighborhood
+  /// name, since a district can span kilometers and isn't precise enough
+  /// on its own (nearest_known_place, 20261114000128); only falls back to
+  /// the broader district/neighborhood guess (nearest_place_area,
+  /// 20260831000086/20261111000120) when no place is registered close
+  /// enough. The exact coordinates are still what gets sent as the pickup
+  /// point regardless of this label (see
   /// LocationSearchField._useCurrentLocation), so the captain still finds
   /// the customer's precise position on the map either way. Returns null
   /// (rather than throwing) on any failure or if nothing is registered
-  /// nearby, leaving the caller's own fallback label in place.
+  /// nearby at all, leaving the caller's own fallback label in place.
   Future<String?> nearbyLabel(double lat, double lng) async {
     try {
+      final place = await _dataSource.fetchNearestKnownPlace(lat, lng);
+      final placeName = place?['place_name'] as String?;
+      if (placeName != null && placeName.isNotEmpty) {
+        return 'بالقرب من $placeName';
+      }
       final area = await _dataSource.fetchNearestPlaceArea(lat, lng);
       final nearest =
           area?['neighborhood_name'] as String? ?? area?['district_name'] as String?;

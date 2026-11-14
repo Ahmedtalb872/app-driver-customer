@@ -243,6 +243,25 @@ class DestinationsRemoteDataSource {
     return List<Map<String, dynamic>>.from(rows as List);
   }
 
+  /// The nearest registered place (pharmacy, grocery/market, mosque,
+  /// landmark, ...) to a raw point, within a short recognizable distance -
+  /// see nearest_known_place (20261114000128). Null fields mean nothing
+  /// close enough is registered yet.
+  Future<Map<String, dynamic>?> fetchNearestKnownPlace(
+    double lat,
+    double lng,
+  ) async {
+    final row = await _client.rpc(
+      'nearest_known_place',
+      params: {'p_lat': lat, 'p_lng': lng},
+    );
+    if (row is List) {
+      if (row.isEmpty) return null;
+      return Map<String, dynamic>.from(row.first as Map);
+    }
+    return row == null ? null : Map<String, dynamic>.from(row as Map);
+  }
+
   /// The nearest registered neighborhood/district to a raw point (see
   /// nearest_place_area, 20260831000086/20261111000120) - null fields mean
   /// nothing close enough was found (neighborhood needs <~2.2km,
