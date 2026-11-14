@@ -275,10 +275,16 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
     final minimumFare = (pricing['minimum_fare'] as num?)?.toDouble() ?? 0;
     final surge = (pricing['surge_multiplier'] as num?)?.toDouble() ?? 1.0;
 
+    // Requested: every quoted price on this screen is 5 (MRU) lower than
+    // the pricing table's own formula would otherwise give - clamped at 0
+    // rather than ever going negative on a very cheap/short trip.
+    const flatDiscount = 5;
+
     if (!_needsDestination) {
       // No destination yet - the honest estimate is just the flat base
       // charge, exactly like the mobile Open Trip request flow shows.
-      return minimumFare > baseFare ? minimumFare : baseFare;
+      final flat = minimumFare > baseFare ? minimumFare : baseFare;
+      return math.max(flat - flatDiscount, 0);
     }
 
     final km = _distanceKm;
@@ -299,7 +305,8 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
         (pricing['base_distance_km'] as num?)?.toDouble() ?? 0;
     final billableKm = km > baseDistanceKm ? km - baseDistanceKm : 0;
     final subtotal = (baseFare + (billableKm * pricePerKm)) * surge;
-    return subtotal < minimumFare ? minimumFare : subtotal;
+    final fare = subtotal < minimumFare ? minimumFare : subtotal;
+    return math.max(fare - flatDiscount, 0);
   }
 
   /// What actually gets sent to [_repository.dispatchTrip] - the operator's

@@ -26,6 +26,15 @@
 // Gated to any signed-in user, same reasoning as places-search: not
 // sensitive data, but the call spends this project's Directions API
 // quota/billing, so it must not be reachable with no credentials at all.
+//
+// Checks public.route_distance_cache (20261114000126_route_distance_cache.sql)
+// for an exact pickup/destination match before ever calling Google, and
+// saves a fresh result there after a successful call. Requested: the same
+// saved pickup/destination pair was observed returning three different
+// real-road-distance results (199/203/209 MRU-priced) across repeated
+// calls - genuine Google Directions variability (live-traffic-influenced
+// route selection), not a bug - and the admin wants the same route to
+// always price the same once it's been looked up once.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -80,6 +89,25 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid JSON body" }, 400);
   }
 
+  // Cache hit: this exact pickup/destination pair was already priced once
+  // before - reuse that same distance/duration instead of asking Google
+  // again and risking a different answer for the same route.
+  const { data: cached } = await callerClient
+    .from("route_distance_cache")
+    .select("distance_meters, duration_seconds, polyline")
+    .eq("pickup_lat", originLat)
+    .eq("pickup_lng", originLng)
+    .eq("dest_lat", destLat)
+    .eq("dest_lng", destLng)
+    .maybeSingle();
+  if (cached) {
+    return json({
+      distanceMeters: cached.distance_meters,
+      durationSeconds: cached.duration_seconds,
+      polyline: cached.polyline,
+    });
+  }
+
   try {
     const url = new URL("https://maps.googleapis.com/maps/api/directions/json");
     url.searchParams.set("origin", `${originLat},${originLng}`);
@@ -105,11 +133,32 @@ Deno.serve(async (req: Request) => {
     const leg = data.routes?.[0]?.legs?.[0];
     if (!leg) return json({ error: "NO_ROUTE" }, 200);
 
-    return json({
-      distanceMeters: leg.distance?.value ?? null,
-      durationSeconds: leg.duration?.value ?? null,
-      polyline: data.routes[0].overview_polyline?.points ?? null,
-    });
+    const distanceMeters = leg.distance?.value ?? null;
+    const durationSeconds = leg.duration?.value ?? null;
+    const polyline = data.routes[0].overview_polyline?.points ?? null;
+
+    if (distanceMeters != null && durationSeconds != null) {
+      // Best effort - a failed insert (e.g. a race against a concurrent
+      // identical request) just means the next lookup for this pair calls
+      // Google again instead of hitting the cache; never block the
+      // response on it.
+      const { error: insertError } = await callerClient
+        .from("route_distance_cache")
+        .insert({
+          pickup_lat: originLat,
+          pickup_lng: originLng,
+          dest_lat: destLat,
+          dest_lng: destLng,
+          distance_meters: distanceMeters,
+          duration_seconds: durationSeconds,
+          polyline,
+        });
+      if (insertError) {
+        console.error(`get-directions: cache insert failed: ${insertError.message}`);
+      }
+    }
+
+    return json({ distanceMeters, durationSeconds, polyline });
   } catch (e) {
     console.error(`get-directions: ${e}`);
     return json({ error: "internal_error" }, 500);
