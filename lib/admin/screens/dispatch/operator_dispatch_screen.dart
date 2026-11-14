@@ -100,11 +100,10 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
 
   bool _dispatching = false;
 
-  static const _vehicleLabels = {
-    'economy': 'إقتصادية',
-    'comfort': 'مريحة',
-    'family': 'عائلية',
-  };
+  // Requested: only offer the "إقتصادية" (economy) tier on this screen -
+  // comfort/family removed from the picker below (which only ever renders
+  // whatever's in this map).
+  static const _vehicleLabels = {'economy': 'إقتصادية'};
 
   @override
   void initState() {
