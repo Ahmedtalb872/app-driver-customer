@@ -413,6 +413,25 @@ class _RealMapWidgetState extends State<RealMapWidget>
     }
 
     return gmaps.GoogleMap(
+      // google_maps_flutter_web has a known limitation updating polylines
+      // on an already-created map - markers update fine via the same
+      // declarative polylines/markers props, but a polyline added after
+      // creation (e.g. once the real route arrives asynchronously, well
+      // after the map's first frame) silently never renders. Keying on
+      // the actual polyline points forces Flutter to tear down and
+      // recreate the whole platform view with the new polyline present
+      // from creation, instead of relying on that broken in-place update.
+      // The minor cost (camera resets to initialCameraPosition on that one
+      // recreation) is far less disruptive than a route that never draws.
+      // A ValueKey needs a value with real content equality - a List<LatLng>
+      // compares by identity, which would be a NEW "different" key on
+      // every single rebuild (forcing a full teardown/recreate each time,
+      // not just when the route actually changes) rather than only when
+      // the points themselves change. Joining into a string gives proper
+      // value equality instead.
+      key: ValueKey(
+        polylinePoints.map((p) => '${p.latitude},${p.longitude}').join(';'),
+      ),
       initialCameraPosition: gmaps.CameraPosition(
         target: gmaps.LatLng(_currentCenter.latitude, _currentCenter.longitude),
         zoom: 13.0,
