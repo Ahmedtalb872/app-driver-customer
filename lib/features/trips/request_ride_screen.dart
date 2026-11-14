@@ -23,7 +23,7 @@ import 'trip_tracking_screen.dart';
 /// directly from the home screen with no destination at all for a
 /// [TripType.open] trip - its whole point is that the destination is
 /// discovered as the ride happens rather than picked up front. Every ride
-/// requests the single standard ([VehicleType.economy]) tier - there is no
+/// requests the single standard ([VehicleType.comfort]) tier - there is no
 /// vehicle-class picker - with a live, client-side fare estimate (see
 /// [RideRepository.fetchPricingConfig]) when a destination is known. Payment
 /// is cash by default (no picker for that, to keep this screen to as few
@@ -64,7 +64,9 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
   static final _directionsEstimator = GoogleDirectionsRouteEstimator(
     apiKey: dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '',
   );
-  static const _vehicleType = VehicleType.economy;
+  // The only car tier this app offers to customers - requested: "اريد ان
+  // يبقي نوع واحد من سيارات مريحة" (keep only the "مريحة"/comfort tier).
+  static const _vehicleType = VehicleType.comfort;
 
   static const _paymentMethod = 'نقداً';
 
