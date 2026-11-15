@@ -275,16 +275,16 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
     final minimumFare = (pricing['minimum_fare'] as num?)?.toDouble() ?? 0;
     final surge = (pricing['surge_multiplier'] as num?)?.toDouble() ?? 1.0;
 
-    // Requested: every quoted price on this screen is 20 (MRU) lower than
-    // the pricing table's own formula would otherwise give (originally 5,
-    // then 10, now 20 - framed as staying 20 below a competitor's total
-    // price) - but never below minimumFare: a minimum-fare ride (90) stays
-    // exactly 90, not 70, and only a ride already priced above the minimum
-    // gets the full -20. Mirrored in captain_end_trip (comfort tier only -
-    // 20261114000129_discount_never_undercuts_minimum_fare.sql) and in
+    // Requested: every quoted price on this screen is reduced below the
+    // pricing table's own formula (originally a flat -5, then -10, -20,
+    // now 10% off instead of a flat amount) - but never below minimumFare:
+    // a minimum-fare ride (90) stays exactly 90, and only a ride already
+    // priced above the minimum gets the 10% reduction. Mirrored in
+    // captain_end_trip (comfort tier only -
+    // 20261114000130_percentage_discount_above_minimum_fare.sql) and in
     // request_ride_screen.dart's own estimate, so this screen, the
     // customer app's estimate, and the amount actually charged all agree.
-    const flatDiscount = 20;
+    const discountRate = 0.1;
 
     if (!_needsDestination) {
       // No destination yet - the honest estimate is just the flat base
@@ -292,7 +292,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
       // flat charge is itself the minimum-fare case, so it never carries
       // the discount at all (math.max below floors it right back to minimumFare).
       final flat = minimumFare > baseFare ? minimumFare : baseFare;
-      return math.max(flat - flatDiscount, minimumFare);
+      return math.max(flat * (1 - discountRate), minimumFare);
     }
 
     final km = _distanceKm;
@@ -314,7 +314,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
     final billableKm = km > baseDistanceKm ? km - baseDistanceKm : 0;
     final subtotal = (baseFare + (billableKm * pricePerKm)) * surge;
     final fare = subtotal < minimumFare ? minimumFare : subtotal;
-    return math.max(fare - flatDiscount, minimumFare);
+    return math.max(fare * (1 - discountRate), minimumFare);
   }
 
   /// What actually gets sent to [_repository.dispatchTrip] - the operator's

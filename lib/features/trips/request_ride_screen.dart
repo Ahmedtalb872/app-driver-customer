@@ -147,16 +147,16 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
         // captain_end_trip's normal-ride formula
         // (20260815000071_normal_trip_flat_base_distance.sql), including its
         // flat competitive discount for the comfort tier
-        // (20261114000129_discount_never_undercuts_minimum_fare.sql), so
-        // this estimate always matches what actually gets charged. The
-        // discount never pushes the price below minimumFare - requested:
-        // a minimum-fare ride (90) should stay exactly 90, not drop to 70;
-        // only a ride already priced above the minimum gets the full -20.
-        const flatDiscount = 20;
+        // (20261114000130_percentage_discount_above_minimum_fare.sql), so
+        // this estimate always matches what actually gets charged. 10% off
+        // (changed from a flat -20) - never pushes the price below
+        // minimumFare, so a minimum-fare ride (90) stays exactly 90; only a
+        // ride already priced above the minimum gets the 10% reduction.
+        const discountRate = 0.1;
         final extraKm = (route.distanceKm - baseDistanceKm).clamp(0, double.infinity);
         final raw = (baseFare + extraKm * pricePerKm) * surge;
         final fare = raw < minimumFare ? minimumFare : raw;
-        _estimatedPrice = math.max(fare - flatDiscount, minimumFare);
+        _estimatedPrice = math.max(fare * (1 - discountRate), minimumFare);
       }
     } catch (_) {
       // Best effort - the bottom bar falls back to a price-less button.
