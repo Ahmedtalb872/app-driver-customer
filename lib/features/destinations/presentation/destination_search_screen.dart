@@ -293,21 +293,27 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: SizedBox(
-                      height: 140,
+                      height: 220,
                       width: double.infinity,
                       child: IgnorePointer(
                         child: RealMapWidget(
                           interactive: false,
                           pickupLat: widget.nearLat,
                           pickupLng: widget.nearLng,
+                          hidePoiIcons: true,
                         ),
                       ),
                     ),
                   ),
-                  const Icon(
-                    Icons.location_on_rounded,
-                    color: AppColors.error,
-                    size: 34,
+                  // Requested: a pin/stem marker (circle + line down to the
+                  // exact point) instead of a teardrop icon, matching a
+                  // reference app's pick-location screen - translated up by
+                  // half its own height so the stem's tip, not the circle's
+                  // center, marks the actual point (Stack's `alignment:
+                  // center` would otherwise center the whole widget on it).
+                  Transform.translate(
+                    offset: const Offset(0, -16),
+                    child: const _PinWithStem(),
                   ),
                   Positioned(
                     bottom: 8,
@@ -588,6 +594,38 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
             )
           : null,
       onTap: () => Navigator.of(context).pop(suggestion),
+    );
+  }
+}
+
+/// Circle-and-stem location marker (a filled circle floating above the
+/// exact point, connected to it by a thin vertical line) instead of a
+/// teardrop pin - requested to match a reference app's pick-location
+/// screen. The stem's bottom tip is what marks the point, not the circle.
+class _PinWithStem extends StatelessWidget {
+  const _PinWithStem();
+
+  static const _pinBlue = Color(0xFF1E88E5);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: _pinBlue,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1)),
+            ],
+          ),
+        ),
+        Container(width: 2, height: 16, color: _pinBlue),
+      ],
     );
   }
 }

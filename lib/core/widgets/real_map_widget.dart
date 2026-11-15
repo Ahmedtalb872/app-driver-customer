@@ -65,6 +65,16 @@ class RealMapWidget extends StatefulWidget {
   /// tap to place a marker. See [DestinationMapPickerScreen].
   final ValueChanged<LatLng>? onCameraMove;
 
+  /// Hides Google's own default point-of-interest icons/labels (shops,
+  /// pharmacies, schools, restaurants, ...) that are otherwise baked into
+  /// its base map rendering - requested for the small "اضغط لاختيار الموقع
+  /// من الخريطة" map preview on [DestinationSearchScreen], where they
+  /// clutter a view that's only ever meant to show the current pickup
+  /// point. Google Maps only (the [gmaps.GoogleMap] `style` property) -
+  /// has no effect on the flutter_map/web path, whose raster tiles bake
+  /// POIs into the tile images themselves. Off by default everywhere else.
+  final bool hidePoiIcons;
+
   const RealMapWidget({
     super.key,
     this.status,
@@ -86,6 +96,7 @@ class RealMapWidget extends StatefulWidget {
     this.onPickupDragged,
     this.onDestDragged,
     this.onCameraMove,
+    this.hidePoiIcons = false,
   });
 
   @override
@@ -451,10 +462,20 @@ class _RealMapWidgetState extends State<RealMapWidget>
       tiltGesturesEnabled: widget.interactive,
       zoomControlsEnabled: false, // Custom +/- buttons in build() instead.
       myLocationButtonEnabled: false, // Custom location button instead.
+      style: widget.hidePoiIcons ? _poiHiddenMapStyle : null,
       markers: _buildGoogleMarkers(),
       polylines: polylines,
     );
   }
+
+  /// Turns off Google's own point-of-interest layer (businesses, landmarks,
+  /// transit stations, ...) - see [RealMapWidget.hidePoiIcons].
+  static const _poiHiddenMapStyle = '''
+[
+  {"featureType": "poi", "stylers": [{"visibility": "off"}]},
+  {"featureType": "transit", "elementType": "labels.icon", "stylers": [{"visibility": "off"}]}
+]
+''';
 
   Widget _buildMapButton(IconData icon, VoidCallback onTap) {
     return Container(
