@@ -12,7 +12,6 @@ import '../../core/widgets/real_map_widget.dart';
 import '../../core/services/route_estimator.dart';
 import '../../core/services/captain_subscription_repository.dart';
 import '../../core/services/ride_repository.dart';
-import '../../core/services/selefli_repository.dart';
 import '../../models/models.dart';
 import '../../providers/app_state_provider.dart';
 import '../destinations/data/models/destination_suggestion.dart';
@@ -28,11 +27,9 @@ import 'trip_tracking_screen.dart';
 /// vehicle-class picker - with a live, client-side fare estimate (see
 /// [RideRepository.fetchPricingConfig]) when a destination is known. Payment
 /// is cash by default (no picker for that, to keep this screen to as few
-/// steps as possible); a normal ride optionally offers a loyal customer's
-/// "سلفلي" (Selefli) pay-later credit line instead (see
-/// [_buildSelefliOption]/[SelefliRepository]), or - when the customer has
-/// an active monthly subscription with a captain - a free ride under that
-/// subscription instead (see [_buildSubscriptionOption]/
+/// steps as possible); a normal ride optionally offers - when the customer
+/// has an active monthly subscription with a captain - a free ride under
+/// that subscription instead (see [_buildSubscriptionOption]/
 /// [CaptainSubscriptionRepository]), then calls [RideRepository.requestTrip].
 class RequestRideScreen extends StatefulWidget {
   const RequestRideScreen({
@@ -72,7 +69,6 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
   static const _paymentMethod = 'نقداً';
 
   final _recentPlacesRepository = RecentPlacesRepository();
-  final _selefliRepository = SelefliRepository.instance;
   final _captainSubscriptionRepository = CaptainSubscriptionRepository.instance;
 
   RouteEstimate? _route;
@@ -84,18 +80,9 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
   bool _isRequesting = false;
   String? _error;
 
-  /// Only ever non-null for a normal ride with a known destination -
-  /// Selefli needs an estimated price to check against a cap, which an
-  /// open trip (destination discovered mid-ride) doesn't have, and the
-  /// backend restricts it to service_type 'ride' + trip_type 'normal'
-  /// anyway (SELEFLI_REQUIRES_NORMAL_RIDE).
-  SelefliStatus? _selefliStatus;
-  bool _useSelefli = false;
-
   /// Only ever non-null for a normal ride - a monthly subscription is
   /// pinned to one specific captain and only covers ordinary rides (backend
-  /// restricts it to service_type 'ride' + trip_type 'normal', same as
-  /// Selefli: SUBSCRIPTION_REQUIRES_NORMAL_RIDE). Unlike Selefli there's no
+  /// restricts it to service_type 'ride' + trip_type 'normal'). There's no
   /// price cap to check - every ride with the subscribed captain is free
   /// for the whole active window.
   CaptainSubscription? _subscriptionStatus;
@@ -117,20 +104,10 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
       );
       _loadRoute(destination);
       if (_tripType == TripType.normal) {
-        _loadSelefliStatus();
         _loadSubscriptionStatus();
       }
     }
     _loadPrice();
-  }
-
-  Future<void> _loadSelefliStatus() async {
-    try {
-      final status = await _selefliRepository.fetchStatus();
-      if (mounted) setState(() => _selefliStatus = status);
-    } catch (_) {
-      // Best effort - the Selefli option just stays hidden if this fails.
-    }
   }
 
   Future<void> _loadSubscriptionStatus() async {
@@ -170,27 +147,21 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
         // captain_end_trip's normal-ride formula
         // (20260815000071_normal_trip_flat_base_distance.sql), including its
         // flat competitive discount for the comfort tier
-        // (20261114000127_apply_flat_discount_to_final_fare.sql), so this
-        // estimate always matches what actually gets charged.
+        // (20261114000129_discount_never_undercuts_minimum_fare.sql), so
+        // this estimate always matches what actually gets charged. The
+        // discount never pushes the price below minimumFare - requested:
+        // a minimum-fare ride (90) should stay exactly 90, not drop to 70;
+        // only a ride already priced above the minimum gets the full -20.
         const flatDiscount = 20;
         final extraKm = (route.distanceKm - baseDistanceKm).clamp(0, double.infinity);
         final raw = (baseFare + extraKm * pricePerKm) * surge;
         final fare = raw < minimumFare ? minimumFare : raw;
-        _estimatedPrice = math.max(fare - flatDiscount, 0);
+        _estimatedPrice = math.max(fare - flatDiscount, minimumFare);
       }
     } catch (_) {
       // Best effort - the bottom bar falls back to a price-less button.
     }
     if (mounted) setState(() => _loadingPrice = false);
-  }
-
-  bool get _canOfferSelefli {
-    final status = _selefliStatus;
-    final price = _estimatedPrice;
-    return status != null &&
-        status.canRequestNow &&
-        price != null &&
-        price <= status.cap!;
   }
 
   bool get _canOfferSubscription => _subscriptionStatus?.isActive == true;
@@ -213,8 +184,6 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
         paymentMethod: _paymentMethod,
         paymentMethodCode: _useSubscription && _canOfferSubscription
             ? 'subscription'
-            : _useSelefli && _canOfferSelefli
-            ? 'selefli'
             : null,
         // Always sent (not just for Selefli, which only needs it for the
         // cap check) - this is also the only source of trips.estimated_price,
@@ -249,28 +218,15 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
     }
   }
 
-  /// Selefli's server-side checks (SELEFLI_*, see customer_request_trip in
-  /// 20260812000055_selefli_credit.sql) are re-validated at request time
-  /// even though the UI already gates the toggle on the same conditions -
-  /// eligibility/debt/cap can all change between this screen loading and
-  /// the request actually landing. Recognized codes get a real Arabic
-  /// explanation; anything else falls back to the raw exception (appended,
-  /// not just a generic message, so a screenshot of this screen is enough
-  /// to diagnose an unexpected failure).
+  /// The subscription server-side check (NO_ACTIVE_SUBSCRIPTION etc., see
+  /// customer_request_trip) is re-validated at request time even though the
+  /// UI already gates the toggle on the same condition - eligibility can
+  /// change between this screen loading and the request actually landing.
+  /// Recognized codes get a real Arabic explanation; anything else falls
+  /// back to the raw exception (appended, not just a generic message, so a
+  /// screenshot of this screen is enough to diagnose an unexpected failure).
   String _friendlyErrorFor(Object e) {
     final message = e.toString();
-    if (message.contains('SELEFLI_DEBT_OUTSTANDING')) {
-      return 'لديك دين سلفلي سابق لم يُسدَّد بعد - سدّده أولاً لتتمكن من طلب مشوار جديد بسلفلي.';
-    }
-    if (message.contains('SELEFLI_OVER_CAP')) {
-      return 'سعر هذا المشوار يتجاوز الحد المسموح به لسلفلي حالياً.';
-    }
-    if (message.contains('SELEFLI_NOT_ELIGIBLE')) {
-      return 'لست مؤهلاً لسلفلي بعد.';
-    }
-    if (message.contains('SELEFLI_REQUIRES_NORMAL_RIDE')) {
-      return 'سلفلي متاح فقط لمشوار عادي بوجهة محددة.';
-    }
     if (message.contains('NO_ACTIVE_SUBSCRIPTION')) {
       return 'ليس لديك اشتراك شهري نشط حالياً.';
     }
@@ -296,9 +252,6 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
             if (_canOfferSubscription) ...[
               const SizedBox(height: 16),
               _buildSubscriptionOption(),
-            ] else if (_canOfferSelefli) ...[
-              const SizedBox(height: 16),
-              _buildSelefliOption(),
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -427,58 +380,8 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
         'أوقية، ثم يُحسب الإضافي حسب المسافة والوقت الفعلي.';
   }
 
-  /// Only ever built while [_canOfferSelefli] is true - see that getter
-  /// for the eligibility/debt/cap conditions.
-  Widget _buildSelefliOption() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.accent.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.accent.withOpacity(0.3)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'ادفع لاحقاً مع سلفلي',
-                  style: TextStyle(
-                    fontFamily: 'El Messiri',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: AppColors.darkText,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'اطلب هذا المشوار الآن وسدّد قيمته لاحقاً من محفظتك.',
-                  style: TextStyle(
-                    fontFamily: 'El Messiri',
-                    fontSize: 11,
-                    color: AppColors.secondaryText,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Switch(
-            value: _useSelefli,
-            onChanged: (value) => setState(() => _useSelefli = value),
-            activeColor: AppColors.accent,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Only ever built while [_canOfferSubscription] is true, in which case
-  /// it's shown instead of the Selefli card (see build()) - a customer
-  /// with an active subscription rides free with that captain, which is
-  /// strictly better than paying later.
+  /// Only ever built while [_canOfferSubscription] is true - a customer
+  /// with an active subscription rides free with that captain.
   Widget _buildSubscriptionOption() {
     final captainName = _subscriptionStatus?.captainName ?? 'الكابتن';
     return Container(
@@ -563,9 +466,6 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
     }
     if (_useSubscription && _canOfferSubscription) {
       return 'مجاناً ضمن اشتراكك الشهري';
-    }
-    if (_useSelefli && _canOfferSelefli) {
-      return 'سدّد ${price.toStringAsFixed(0)} أوقية لاحقاً بسلفلي';
     }
     return '${price.toStringAsFixed(0)} أوقية';
   }
