@@ -11,7 +11,6 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../providers/app_state_provider.dart';
 import '../profile/profile_screen.dart';
-import '../subscription/captains_browse_screen.dart';
 import '../trips/delivery_locations_screen.dart';
 import '../trips/my_trips_screen.dart';
 import '../trips/trip_planner_screen.dart';
@@ -199,27 +198,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
           initialPickupAddress: _pickupAddress,
         ),
       ),
-    );
-  }
-
-  /// "سلفلي" (pay-later credit) isn't its own request flow - it's a
-  /// payment method picked at request time (see
-  /// [RequestRideScreen._buildSelefliOption]), only ever offered once an
-  /// estimated price is known for a normal ride. WalletScreen already shows
-  /// a customer's real Selefli status (eligible/outstanding debt/how many
-  /// more rides until eligible - see its `_buildSelefliCard`), so that's
-  /// the most useful thing this home-screen entry point can open directly.
-  void _openSelefli() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const WalletScreen(showAppBar: true),
-      ),
-    );
-  }
-
-  void _openCaptainsBrowse() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const CaptainsBrowseScreen()),
     );
   }
 
@@ -422,22 +400,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
           leadingIcon: Icons.local_shipping_rounded,
           title: l10n.deliveryServiceTitle,
           subtitle: l10n.deliveryServiceSubtitle,
-        ),
-        const SizedBox(height: 12),
-        _ServiceCard(
-          onTap: _openCaptainsBrowse,
-          leadingColor: AppColors.accent,
-          leadingIcon: Icons.handshake_rounded,
-          title: l10n.subscriptionTitle,
-          subtitle: l10n.subscriptionSubtitle,
-        ),
-        const SizedBox(height: 12),
-        _ServiceCard(
-          onTap: _openSelefli,
-          leadingColor: AppColors.accent,
-          leadingIcon: Icons.payments_rounded,
-          title: l10n.selefliTitle,
-          subtitle: l10n.selefliSubtitle,
         ),
       ],
     );
