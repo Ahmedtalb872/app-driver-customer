@@ -67356,7 +67356,7 @@ if(p==null)p=0
 r=A.bz(s.h(h,"surge_multiplier"))
 o=r==null?i:r
 if(o==null)o=1
-if(!(j.fx==="delivery"||j.fy==="normal"))return Math.max((p>q?p:q)-20,p)
+if(!(j.fx==="delivery"||j.fy==="normal"))return Math.max((p>q?p:q)*0.9,p)
 r=j.gtG()
 n=r==null?i:r.a
 if(n==null)return i
@@ -67367,7 +67367,7 @@ s=A.bz(s.h(h,"base_distance_km"))
 l=s==null?i:s
 if(l==null)l=0
 k=(q+(n>l?n-l:0)*m)*o
-return Math.max((k<p?p:k)-20,p)},
+return Math.max((k<p?p:k)*0.9,p)},
 gabO(){if(this.p3){var s=A.f5(B.c.ap(this.p4.a.a))
 if(s!=null&&s>0)return s}return this.gLp()},
 Ee(){var s=0,r=A.k(t.H),q,p=2,o=[],n=[],m=this,l,k,j,i,h,g
@@ -77893,7 +77893,7 @@ h=b==null?1:b
 g=B.e.ea(m.a-k,0,1/0)
 f=(l+g*j)*h
 e=f<i?i:f
-o.x=Math.max(e-20,A.iQ(i))}q=1
+o.x=Math.max(e*0.9,A.iQ(i))}q=1
 s=5
 break
 case 3:q=2
