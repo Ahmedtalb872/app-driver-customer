@@ -94,10 +94,10 @@ class DestinationSearchRepository {
   }
 
   /// A short, human-meaningful label for a raw GPS fix that has no exact
-  /// place name of its own - "بالقرب من <مكان معروف>" - instead of a long,
-  /// multi-part reverse-geocoded address. Prefers an actual nearby
-  /// landmark over a district/neighborhood name, since a district can span
-  /// kilometers and isn't precise enough on its own, in this order:
+  /// place name of its own - "بالقرب من <مكان معروف> - <حي>" - instead of a
+  /// long, multi-part reverse-geocoded address. Prefers an actual nearby
+  /// landmark over a bare district/neighborhood name, since a district can
+  /// span kilometers and isn't precise enough on its own:
   /// 1. The nearest real place Google Maps knows about within 500m
   ///    ([GooglePlacesSearchService.nearestPlaceName]) - the richest,
   ///    most reliable source, since Google's coverage of pharmacies/
@@ -105,34 +105,44 @@ class DestinationSearchRepository {
   /// 2. This app's own places registry within ~2km (nearest_known_place,
   ///    20261114000128), for when nothing real is within 500m on Google's
   ///    side but something is still registered locally.
-  /// 3. The broader district/neighborhood guess (nearest_place_area,
-  ///    20260831000086/20261111000120), which - unlike the other two -
-  ///    essentially always returns something.
-  /// The exact coordinates are still what gets sent as the pickup point
-  /// regardless of this label (see
-  /// LocationSearchField._useCurrentLocation), so the captain still finds
-  /// the customer's precise position on the map either way. Returns null
-  /// (rather than throwing) only if every source above fails outright,
-  /// leaving the caller's own fallback label in place.
+  /// Whichever place name wins above has the district appended (the
+  /// district name alone - "عرفات", "توجنين", ... - rather than the
+  /// neighborhood, which tends to be a longer compound name like "عرفات
+  /// 1"/"توجنين 2" in this app's own seed data and isn't the short,
+  /// single-word area name requested here), when nearest_place_area
+  /// resolves one. If no landmark was found at all, falls back to that
+  /// same district/neighborhood guess alone (nearest_place_area,
+  /// 20260831000086/20261111000120), which - unlike the other two -
+  /// essentially always returns something. The exact coordinates are
+  /// still what gets sent as the pickup point regardless of this label
+  /// (see LocationSearchField._useCurrentLocation), so the captain still
+  /// finds the customer's precise position on the map either way. Returns
+  /// null (rather than throwing) only if every source above fails
+  /// outright, leaving the caller's own fallback label in place.
   Future<String?> nearbyLabel(double lat, double lng) async {
     try {
       final googleNearest = await _placesSearch.nearestPlaceName(
         lat: lat,
         lng: lng,
       );
-      if (googleNearest != null && googleNearest.isNotEmpty) {
-        return 'بالقرب من $googleNearest';
-      }
-
-      final place = await _dataSource.fetchNearestKnownPlace(lat, lng);
-      final placeName = place?['place_name'] as String?;
-      if (placeName != null && placeName.isNotEmpty) {
-        return 'بالقرب من $placeName';
-      }
+      final placeName = (googleNearest != null && googleNearest.isNotEmpty)
+          ? googleNearest
+          : (await _dataSource.fetchNearestKnownPlace(
+              lat,
+              lng,
+            ))?['place_name'] as String?;
 
       final area = await _dataSource.fetchNearestPlaceArea(lat, lng);
-      final nearest =
-          area?['neighborhood_name'] as String? ?? area?['district_name'] as String?;
+      final district = area?['district_name'] as String?;
+
+      if (placeName != null && placeName.isNotEmpty) {
+        return (district != null && district.isNotEmpty)
+            ? 'بالقرب من $placeName - $district'
+            : 'بالقرب من $placeName';
+      }
+
+      final neighborhood = area?['neighborhood_name'] as String?;
+      final nearest = neighborhood ?? district;
       return (nearest == null || nearest.isEmpty) ? null : 'بالقرب من $nearest';
     } catch (_) {
       return null;
