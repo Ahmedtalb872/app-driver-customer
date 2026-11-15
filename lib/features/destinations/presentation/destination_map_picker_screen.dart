@@ -7,6 +7,7 @@ import '../../../core/constants/colors.dart';
 import '../../../core/services/geocoding_service.dart';
 import '../../../core/widgets/real_map_widget.dart';
 import '../data/models/destination_suggestion.dart';
+import '../data/repositories/destination_search_repository.dart';
 
 /// Full-screen map for picking a point - used for both a pickup point and a
 /// destination (see [title]). A pin stays fixed at the exact center of the
@@ -31,6 +32,8 @@ class DestinationMapPickerScreen extends StatefulWidget {
 
 class _DestinationMapPickerScreenState
     extends State<DestinationMapPickerScreen> {
+  final _destinationSearchRepository = DestinationSearchRepository();
+
   LatLng? _center;
   String? _address;
   bool _isGeocoding = false;
@@ -51,10 +54,19 @@ class _DestinationMapPickerScreenState
   Future<void> _geocode(LatLng point) async {
     if (!mounted) return;
     setState(() => _isGeocoding = true);
-    final address = await GeocodingService.instance.reverseGeocode(
-      point.latitude,
-      point.longitude,
-    );
+    // Same short "بالقرب من <مكان> - <حي>" label the current-location pickup
+    // flow uses (DestinationSearchRepository.nearbyLabel) instead of
+    // Nominatim's long raw multi-part address - only falls back to that
+    // raw address, then to bare coordinates, if nothing nearby resolves.
+    final address =
+        await _destinationSearchRepository.nearbyLabel(
+          point.latitude,
+          point.longitude,
+        ) ??
+        await GeocodingService.instance.reverseGeocode(
+          point.latitude,
+          point.longitude,
+        );
     // The map may have moved again while this request was in flight - only
     // apply the result if it's still the point the pin is sitting on
     // (compared by coordinates, not object identity/== - not relying on
