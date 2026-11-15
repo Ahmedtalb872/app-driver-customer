@@ -157,6 +157,8 @@ flutter:
   assets:
     - assets/images/trendride-logo.png
     - assets/images/trendride-logo-mark.png
+    - assets/images/service_ride_car.png
+    - assets/images/service_delivery_bike.png
     - assets/audio/hudhud_ride_request.wav
     - assets/geo/nouakchott_districts.geojson
     - assets/data/places.json

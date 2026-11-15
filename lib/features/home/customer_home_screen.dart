@@ -390,6 +390,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
           onTap: _openTripPlanner,
           leadingColor: AppColors.accent,
           leadingIcon: Icons.search_rounded,
+          leadingImage: 'assets/images/service_ride_car.png',
           title: l10n.whereToTitle,
           subtitle: l10n.whereToSubtitle,
         ),
@@ -398,6 +399,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
           onTap: _startDeliveryRequest,
           leadingColor: AppColors.accent,
           leadingIcon: Icons.local_shipping_rounded,
+          leadingImage: 'assets/images/service_delivery_bike.png',
           title: l10n.deliveryServiceTitle,
           subtitle: l10n.deliveryServiceSubtitle,
         ),
@@ -538,6 +540,29 @@ class _IconBadge extends StatelessWidget {
   }
 }
 
+/// Same circular badge as [_IconBadge], but clipping a real image (e.g. the
+/// car cut from the Trend Ride logo, or the matching delivery bike) instead
+/// of a plain Material icon - requested so the ride/delivery service cards
+/// show the actual branded vehicle rather than a generic glyph.
+class _ImageBadge extends StatelessWidget {
+  final String assetPath;
+  final double size;
+
+  const _ImageBadge({required this.assetPath, this.size = 42});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: Image.asset(
+        assetPath,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+}
+
 /// One of the home dashboard's service entry points - its own elevated,
 /// rounded card (see [_CustomerHomeScreenState._buildServiceCards]).
 class _ServiceCard extends StatelessWidget {
@@ -546,6 +571,10 @@ class _ServiceCard extends StatelessWidget {
   final IconData leadingIcon;
   final String title;
   final String subtitle;
+
+  /// When given, shown instead of [leadingIcon]/[leadingColor] - see
+  /// [_ImageBadge].
+  final String? leadingImage;
 
   /// Replaces the trailing arrow - used to show a small spinner in place of
   /// it while a card's action is already running, instead of just
@@ -558,6 +587,7 @@ class _ServiceCard extends StatelessWidget {
     required this.leadingIcon,
     required this.title,
     required this.subtitle,
+    this.leadingImage,
     this.trailing,
   });
 
@@ -575,7 +605,9 @@ class _ServiceCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              _IconBadge(icon: leadingIcon, color: leadingColor, size: 42, iconSize: 20),
+              leadingImage != null
+                  ? _ImageBadge(assetPath: leadingImage!, size: 42)
+                  : _IconBadge(icon: leadingIcon, color: leadingColor, size: 42, iconSize: 20),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
