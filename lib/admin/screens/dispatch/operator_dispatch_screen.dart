@@ -277,14 +277,13 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
 
     // Requested: every quoted price on this screen is reduced below the
     // pricing table's own formula (originally a flat -5, then -10, -20,
-    // now 10% off instead of a flat amount) - but never below minimumFare:
-    // a minimum-fare ride (90) stays exactly 90, and only a ride already
-    // priced above the minimum gets the 10% reduction. Mirrored in
+    // then a flat 10% - now tiered: 13% off a fare above minimumFare but
+    // under 200, 17% off a fare of 200 or more) - but never below
+    // minimumFare: a minimum-fare ride (90) stays exactly 90. Mirrored in
     // captain_end_trip (comfort tier only -
-    // 20261114000130_percentage_discount_above_minimum_fare.sql) and in
+    // 20261114000131_tiered_percentage_discount.sql) and in
     // request_ride_screen.dart's own estimate, so this screen, the
     // customer app's estimate, and the amount actually charged all agree.
-    const discountRate = 0.1;
 
     if (!_needsDestination) {
       // No destination yet - the honest estimate is just the flat base
@@ -292,7 +291,7 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
       // flat charge is itself the minimum-fare case, so it never carries
       // the discount at all (math.max below floors it right back to minimumFare).
       final flat = minimumFare > baseFare ? minimumFare : baseFare;
-      return math.max(flat * (1 - discountRate), minimumFare);
+      return math.max(flat * (1 - _discountRateFor(flat, minimumFare)), minimumFare);
     }
 
     final km = _distanceKm;
@@ -314,7 +313,14 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
     final billableKm = km > baseDistanceKm ? km - baseDistanceKm : 0;
     final subtotal = (baseFare + (billableKm * pricePerKm)) * surge;
     final fare = subtotal < minimumFare ? minimumFare : subtotal;
-    return math.max(fare * (1 - discountRate), minimumFare);
+    return math.max(fare * (1 - _discountRateFor(fare, minimumFare)), minimumFare);
+  }
+
+  /// Tiered discount rate for [_estimatedFare]: none at/below the minimum
+  /// fare, 13% above it but under 200, 17% at 200 or above.
+  double _discountRateFor(double fare, double minimumFare) {
+    if (fare <= minimumFare) return 0;
+    return fare >= 200 ? 0.17 : 0.13;
   }
 
   /// What actually gets sent to [_repository.dispatchTrip] - the operator's

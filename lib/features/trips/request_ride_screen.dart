@@ -147,15 +147,19 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
         // captain_end_trip's normal-ride formula
         // (20260815000071_normal_trip_flat_base_distance.sql), including its
         // flat competitive discount for the comfort tier
-        // (20261114000130_percentage_discount_above_minimum_fare.sql), so
-        // this estimate always matches what actually gets charged. 10% off
-        // (changed from a flat -20) - never pushes the price below
-        // minimumFare, so a minimum-fare ride (90) stays exactly 90; only a
-        // ride already priced above the minimum gets the 10% reduction.
-        const discountRate = 0.1;
+        // (20261114000131_tiered_percentage_discount.sql), so this estimate
+        // always matches what actually gets charged. Tiered - 13% off a
+        // fare above minimumFare but under 200, 17% off a fare of 200 or
+        // more - and never pushes the price below minimumFare, so a
+        // minimum-fare ride (90) stays exactly 90.
         final extraKm = (route.distanceKm - baseDistanceKm).clamp(0, double.infinity);
         final raw = (baseFare + extraKm * pricePerKm) * surge;
         final fare = raw < minimumFare ? minimumFare : raw;
+        final discountRate = fare <= minimumFare
+            ? 0.0
+            : fare >= 200
+            ? 0.17
+            : 0.13;
         _estimatedPrice = math.max(fare * (1 - discountRate), minimumFare);
       }
     } catch (_) {
