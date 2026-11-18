@@ -137,6 +137,14 @@ class _PhoneCodeLoginScreenState extends State<PhoneCodeLoginScreen> {
       final registered = await AuthService.instance.isPhoneRegistered(phone);
       if (!mounted) return;
       if (registered) {
+        // Requested: a customer on "إنشاء حساب جديد" typing a number that
+        // turns out to already be registered previously just silently
+        // landed on the password step with no explanation - easy to read
+        // as a bug ("why is it asking for a password when I'm signing
+        // up?"). Spells out why and names both ways forward.
+        _showError(
+          'هذا الرقم مسجل بالفعل - ضع كلمة السر، أو اضغط "نسيت كلمة السر؟" إذا نسيتها.',
+        );
         setState(() {
           _fullPhone = phone;
           _step = _Step.password;
