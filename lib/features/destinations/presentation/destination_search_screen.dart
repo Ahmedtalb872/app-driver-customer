@@ -313,7 +313,7 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
                   // center` would otherwise center the whole widget on it).
                   Transform.translate(
                     offset: const Offset(0, -16),
-                    child: const _PinWithStem(),
+                    child: const MapPinMarker(),
                   ),
                   Positioned(
                     bottom: 8,
@@ -602,30 +602,3 @@ class _DestinationSearchScreenState extends State<DestinationSearchScreen> {
 /// exact point, connected to it by a thin vertical line) instead of a
 /// teardrop pin - requested to match a reference app's pick-location
 /// screen. The stem's bottom tip is what marks the point, not the circle.
-class _PinWithStem extends StatelessWidget {
-  const _PinWithStem();
-
-  static const _pinBlue = Color(0xFF1E88E5);
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(
-            color: _pinBlue,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2.5),
-            boxShadow: const [
-              BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1)),
-            ],
-          ),
-        ),
-        Container(width: 2, height: 16, color: _pinBlue),
-      ],
-    );
-  }
-}

@@ -728,3 +728,41 @@ class _RealMapWidgetState extends State<RealMapWidget>
     return LatLng(widget.pickupLat!, widget.pickupLng!);
   }
 }
+
+/// Circle-and-stem location marker (a filled circle floating above the
+/// exact point, connected to it by a thin vertical line) instead of a
+/// teardrop pin - the app's shared "this exact point" marker, used for a
+/// fixed-center map picker's pin and similar small map previews. Shares
+/// [AppColors.accent] (the app's brand blue) rather than hardcoding its
+/// own color, so it follows that color everywhere it's used. The stem's
+/// bottom tip, not the circle's center, is what marks the point - callers
+/// typically offset this upward by half of [circleSize] + [stemLength] so
+/// that tip lands exactly on the point they mean.
+class MapPinMarker extends StatelessWidget {
+  final double circleSize;
+  final double stemLength;
+
+  const MapPinMarker({super.key, this.circleSize = 16, this.stemLength = 16});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: circleSize,
+          height: circleSize,
+          decoration: BoxDecoration(
+            color: AppColors.accent,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1)),
+            ],
+          ),
+        ),
+        Container(width: 2, height: stemLength, color: AppColors.accent),
+      ],
+    );
+  }
+}

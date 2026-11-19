@@ -124,21 +124,16 @@ class _DestinationMapPickerScreenState
           ),
           // The fixed pin - drawn as a plain overlay (not a map marker) so
           // it stays glued to the screen center while the map moves under
-          // it. Offset so the icon's *tip*, not its visual middle, marks
-          // the selected point.
+          // it. Requested: the same brand-blue circle-and-stem marker used
+          // elsewhere (MapPinMarker) instead of a red teardrop icon -
+          // translated up by half its own height so the stem's tip, not
+          // the circle's center, marks the selected point.
           IgnorePointer(
             child: Align(
               alignment: Alignment.center,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 38),
-                child: Icon(
-                  Icons.location_on,
-                  size: 46,
-                  color: AppColors.error,
-                  shadows: const [
-                    Shadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2)),
-                  ],
-                ),
+              child: Transform.translate(
+                offset: const Offset(0, -23),
+                child: const MapPinMarker(circleSize: 22, stemLength: 24),
               ),
             ),
           ),

@@ -300,9 +300,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
                 hidePoiIcons: true,
                 showControls: false,
                 // Requested: "لون أزرق الذي في اللوغو" - tints the map's
-                // water in the same electric blue as the car's headlight
-                // glow in the logo, instead of Google's default blue.
-                tintColorHex: '#29B6F6',
+                // water the same brand blue as AppColors.accent (also used
+                // app-wide now for bars/buttons/the map pin), instead of
+                // Google's default blue.
+                tintColorHex: '#1E88E5',
               ),
             ),
             SafeArea(
