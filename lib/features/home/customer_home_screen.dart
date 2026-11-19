@@ -275,17 +275,33 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
   /// here) with its own +/- and locate controls hidden - the locate button
   /// in the row below already covers that action.
   Widget _buildDashboardView() {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        RealMapWidget(
-          interactive: false,
-          pickupLat: _pickupLat,
-          pickupLng: _pickupLng,
-          hidePoiIcons: true,
-          showControls: false,
-        ),
-        SafeArea(
+    // LayoutBuilder instead of plain StackFit.expand: on web,
+    // google_maps_flutter_web's underlying HtmlElementView only ever sized
+    // itself to this screen's old fixed 300px header - a size this Stack
+    // communicates through percentage/flex constraints alone didn't reach
+    // it. Measuring the real available size here and handing the map an
+    // explicit SizedBox of exactly that size (recreated via the ValueKey
+    // whenever it changes, e.g. a browser resize) gives the platform view
+    // a concrete pixel size to actually size its <div> to.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final mapSize = Size(constraints.maxWidth, constraints.maxHeight);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            SizedBox(
+              key: ValueKey(mapSize),
+              width: mapSize.width,
+              height: mapSize.height,
+              child: RealMapWidget(
+                interactive: false,
+                pickupLat: _pickupLat,
+                pickupLng: _pickupLng,
+                hidePoiIcons: true,
+                showControls: false,
+              ),
+            ),
+            SafeArea(
           child: SingleChildScrollView(
             child: Column(
               children: [
@@ -316,7 +332,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             ),
           ),
         ),
-      ],
+          ],
+        );
+      },
     );
   }
 
