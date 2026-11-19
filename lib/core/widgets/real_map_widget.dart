@@ -83,6 +83,13 @@ class RealMapWidget extends StatefulWidget {
   /// re-center.
   final bool showControls;
 
+  /// Recolors the map's water features to this hex color (e.g. "#29B6F6")
+  /// instead of Google's default blue - requested to match the brand's
+  /// own accent blue (the car's headlight glow in the logo). Google Maps
+  /// only, same caveat as [hidePoiIcons]. Null (the default) leaves
+  /// Google's own water color untouched.
+  final String? tintColorHex;
+
   const RealMapWidget({
     super.key,
     this.status,
@@ -106,6 +113,7 @@ class RealMapWidget extends StatefulWidget {
     this.onCameraMove,
     this.hidePoiIcons = false,
     this.showControls = true,
+    this.tintColorHex,
   });
 
   @override
@@ -472,20 +480,27 @@ class _RealMapWidgetState extends State<RealMapWidget>
       tiltGesturesEnabled: widget.interactive,
       zoomControlsEnabled: false, // Custom +/- buttons in build() instead.
       myLocationButtonEnabled: false, // Custom location button instead.
-      style: widget.hidePoiIcons ? _poiHiddenMapStyle : null,
+      style: _mapStyleJson,
       markers: _buildGoogleMarkers(),
       polylines: polylines,
     );
   }
 
-  /// Turns off Google's own point-of-interest layer (businesses, landmarks,
-  /// transit stations, ...) - see [RealMapWidget.hidePoiIcons].
-  static const _poiHiddenMapStyle = '''
-[
-  {"featureType": "poi", "stylers": [{"visibility": "off"}]},
-  {"featureType": "transit", "elementType": "labels.icon", "stylers": [{"visibility": "off"}]}
-]
-''';
+  /// Combines [RealMapWidget.hidePoiIcons] and [RealMapWidget.tintColorHex]
+  /// into the single style JSON array [gmaps.GoogleMap.style] takes - null
+  /// (Google's own untouched default style) when neither is set.
+  String? get _mapStyleJson {
+    final rules = <String>[
+      if (widget.hidePoiIcons) ...[
+        '{"featureType": "poi", "stylers": [{"visibility": "off"}]}',
+        '{"featureType": "transit", "elementType": "labels.icon", "stylers": [{"visibility": "off"}]}',
+      ],
+      if (widget.tintColorHex != null)
+        '{"featureType": "water", "stylers": [{"color": "${widget.tintColorHex}"}]}',
+    ];
+    if (rules.isEmpty) return null;
+    return '[${rules.join(',')}]';
+  }
 
   Widget _buildMapButton(IconData icon, VoidCallback onTap) {
     return Container(

@@ -299,39 +299,46 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
                 pickupLng: _pickupLng,
                 hidePoiIcons: true,
                 showControls: false,
+                // Requested: "لون أزرق الذي في اللوغو" - tints the map's
+                // water in the same electric blue as the car's headlight
+                // glow in the logo, instead of Google's default blue.
+                tintColorHex: '#29B6F6',
               ),
             ),
             SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const _LogoBadge(),
-                      _CircleIconButton(
-                        icon: _isLocating
-                            ? Icons.hourglass_empty
-                            : Icons.my_location_rounded,
-                        onTap: _isLocating ? null : _determinePickup,
-                      ),
-                    ],
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const _LogoBadge(),
+                        _CircleIconButton(
+                          icon: _isLocating
+                              ? Icons.hourglass_empty
+                              : Icons.my_location_rounded,
+                          onTap: _isLocating ? null : _determinePickup,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  child: _buildLocationBar(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: _buildServiceCards(),
-                ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: _buildLocationBar(),
+                  ),
+                  // Requested: the ride-request/delivery cards pinned to
+                  // the bottom of the screen (just above the nav bar)
+                  // instead of sitting right under the location card with
+                  // a large empty stretch of map below them.
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: _buildServiceCards(),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
           ],
         );
       },
