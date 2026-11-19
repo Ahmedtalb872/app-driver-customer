@@ -67237,7 +67237,7 @@ j=(q+(m>k?m-k:0)*l)*o
 i=j<p?p:j
 return Math.max(i*(1-h.aaT(i,p)),p)},
 aaT(a,b){if(a<=b)return 0
-return a>=200?0.17:0.13},
+return a>=200?0.14:0.13},
 gabs(){if(this.p3){var s=A.fa(B.c.aq(this.p4.a.a))
 if(s!=null&&s>0)return s}return this.gLe()},
 E5(){var s=0,r=A.k(t.H),q,p=2,o=[],n=[],m=this,l,k,j,i,h,g
@@ -77142,7 +77142,7 @@ g=B.e.e9(m.a-k,0,1/0)
 f=(l+g*j)*h
 e=f<i?i:f
 if(e<=i)a0=0
-else a0=e>=200?0.17:0.13
+else a0=e>=200?0.14:0.13
 d=a0
 o.x=Math.max(e*(1-d),A.iP(i))}q=1
 s=5
