@@ -289,9 +289,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
   /// latter anchored to the map's bottom edge so it reads as the thing the
   /// map is actually showing.
   Widget _buildMapHeader() {
-    return SizedBox(
-      height: 300,
-      child: Stack(
+    return ClipRect(
+      child: SizedBox(
+        height: 300,
+        child: Stack(
         fit: StackFit.expand,
         children: [
           RealMapWidget(
@@ -299,6 +300,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             pickupLat: _pickupLat,
             pickupLng: _pickupLng,
             hidePoiIcons: true,
+            // Requested: this header is a glance, not something to zoom/
+            // re-center from - the map's own floating +/- and locate
+            // buttons were just clutter here, doubly so since the locate
+            // button in the row below already covers that action.
+            showControls: false,
           ),
           // A plain map reads poorly right under the status bar icons/
           // notch - darkens just the very top, fading out well before the
@@ -340,6 +346,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             child: _buildLocationBar(),
           ),
         ],
+        ),
       ),
     );
   }

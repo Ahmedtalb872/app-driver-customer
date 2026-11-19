@@ -75,6 +75,14 @@ class RealMapWidget extends StatefulWidget {
   /// POIs into the tile images themselves. Off by default everywhere else.
   final bool hidePoiIcons;
 
+  /// Shows the map's own floating zoom (+/-) and locate controls. On by
+  /// default, matching every existing call site. Off for a small
+  /// decorative/glanceable map (e.g. CustomerHomeScreen's header) where
+  /// these would just be clutter crowding an already-small area, and
+  /// [interactive] is false anyway so there's nothing to zoom or
+  /// re-center.
+  final bool showControls;
+
   const RealMapWidget({
     super.key,
     this.status,
@@ -97,6 +105,7 @@ class RealMapWidget extends StatefulWidget {
     this.onDestDragged,
     this.onCameraMove,
     this.hidePoiIcons = false,
+    this.showControls = true,
   });
 
   @override
@@ -283,22 +292,23 @@ class _RealMapWidgetState extends State<RealMapWidget>
         _useGoogleMaps ? _buildGoogleMap() : _buildFlutterMap(),
 
         // Map controls (Compass, location) - shared by both map engines.
-        Positioned(
-          left: 16,
-          bottom: 150, // Keep above bottom sheets
-          child: Column(
-            children: [
-              _buildMapButton(Icons.add, () => _zoomBy(1)),
-              const SizedBox(height: 8),
-              _buildMapButton(Icons.remove, () => _zoomBy(-1)),
-              const SizedBox(height: 8),
-              _buildMapButton(
-                _isLoadingLocation ? Icons.hourglass_empty : Icons.my_location,
-                _determinePosition,
-              ),
-            ],
+        if (widget.showControls)
+          Positioned(
+            left: 16,
+            bottom: 150, // Keep above bottom sheets
+            child: Column(
+              children: [
+                _buildMapButton(Icons.add, () => _zoomBy(1)),
+                const SizedBox(height: 8),
+                _buildMapButton(Icons.remove, () => _zoomBy(-1)),
+                const SizedBox(height: 8),
+                _buildMapButton(
+                  _isLoadingLocation ? Icons.hourglass_empty : Icons.my_location,
+                  _determinePosition,
+                ),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
