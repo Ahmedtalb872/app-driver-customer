@@ -317,11 +317,32 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
   }
 
   /// Tiered discount rate for [_estimatedFare]: none at/below the minimum
-  /// fare, 13% above it but under 200, 14% at 200 or above.
+  /// fare, none for a trip to/from the airport (fares there are already
+  /// fixed/regulated - mirrors captain_end_trip's own check,
+  /// 20261116000133_exclude_airport_from_discount.sql), 13% above the
+  /// minimum fare but under 200, 17% at 200 or above.
   double _discountRateFor(double fare, double minimumFare) {
-    if (fare <= minimumFare) return 0;
-    return fare >= 200 ? 0.14 : 0.13;
+    if (fare <= minimumFare || _isAirportTrip) return 0;
+    return fare >= 200 ? 0.17 : 0.13;
   }
+
+  // Same corrected airport coordinates and ~3km flat-earth
+  // squared-distance check as request_ride_screen.dart/captain_end_trip -
+  // the place registry's old coordinates were off by ~14km.
+  static const _airportLat = 18.3097;
+  static const _airportLng = -15.9697;
+  static const _airportRadiusSq = 0.00073;
+
+  bool get _isAirportTrip {
+    if (_nearAirport(_pickupLat, _pickupLng)) return true;
+    return _nearAirport(_destLat, _destLng);
+  }
+
+  bool _nearAirport(double? lat, double? lng) =>
+      lat != null &&
+      lng != null &&
+      math.pow(lat - _airportLat, 2) + math.pow(lng - _airportLng, 2) <
+          _airportRadiusSq;
 
   /// What actually gets sent to [_repository.dispatchTrip] - the operator's
   /// manually-typed price when override is on and it parses to something

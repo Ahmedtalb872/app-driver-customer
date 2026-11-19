@@ -68,6 +68,18 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
 
   static const _paymentMethod = 'نقداً';
 
+  // Requested: the comfort-tier discount should never apply to a trip
+  // to/from the airport (fares there are already fixed/regulated) -
+  // mirrors captain_end_trip's own check
+  // (20261116000133_exclude_airport_from_discount.sql), using the same
+  // corrected coordinates (the place registry's old ones were off by
+  // ~14km) and the same flat-earth squared-distance approach already used
+  // elsewhere in this app (nearest_known_place) - fine for a radius this
+  // small. ~3km around the terminal/grounds.
+  static const _airportLat = 18.3097;
+  static const _airportLng = -15.9697;
+  static const _airportRadiusSq = 0.00073;
+
   final _recentPlacesRepository = RecentPlacesRepository();
   final _captainSubscriptionRepository = CaptainSubscriptionRepository.instance;
 
@@ -129,6 +141,17 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
     _loadPrice();
   }
 
+  bool get _isAirportTrip {
+    if (_nearAirport(widget.pickupLat, widget.pickupLng)) return true;
+    final destination = widget.destination;
+    return destination != null &&
+        _nearAirport(destination.latitude, destination.longitude);
+  }
+
+  bool _nearAirport(double lat, double lng) =>
+      math.pow(lat - _airportLat, 2) + math.pow(lng - _airportLng, 2) <
+      _airportRadiusSq;
+
   Future<void> _loadPrice() async {
     try {
       final config = await RideRepository.instance.fetchPricingConfig(
@@ -147,18 +170,20 @@ class _RequestRideScreenState extends State<RequestRideScreen> {
         // captain_end_trip's normal-ride formula
         // (20260815000071_normal_trip_flat_base_distance.sql), including its
         // flat competitive discount for the comfort tier
-        // (20261116000132_tiered_discount_14_percent.sql), so this estimate
-        // always matches what actually gets charged. Tiered - 13% off a
-        // fare above minimumFare but under 200, 14% off a fare of 200 or
-        // more - and never pushes the price below minimumFare, so a
-        // minimum-fare ride (90) stays exactly 90.
+        // (20261116000133_exclude_airport_from_discount.sql), so this
+        // estimate always matches what actually gets charged. Tiered - 13%
+        // off a fare above minimumFare but under 200, 17% off a fare of 200
+        // or more - except a trip to/from the airport, which never gets
+        // this discount at all (airport fares are already a fixed/
+        // regulated price) - and never pushes the price below minimumFare,
+        // so a minimum-fare ride (90) stays exactly 90.
         final extraKm = (route.distanceKm - baseDistanceKm).clamp(0, double.infinity);
         final raw = (baseFare + extraKm * pricePerKm) * surge;
         final fare = raw < minimumFare ? minimumFare : raw;
-        final discountRate = fare <= minimumFare
+        final discountRate = (fare <= minimumFare || _isAirportTrip)
             ? 0.0
             : fare >= 200
-            ? 0.14
+            ? 0.17
             : 0.13;
         _estimatedPrice = math.max(fare * (1 - discountRate), minimumFare);
       }
