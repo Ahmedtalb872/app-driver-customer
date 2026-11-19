@@ -309,20 +309,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             SafeArea(
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const _LogoBadge(),
-                        _CircleIconButton(
-                          icon: _isLocating
-                              ? Icons.hourglass_empty
-                              : Icons.my_location_rounded,
-                          onTap: _isLocating ? null : _determinePickup,
-                        ),
-                      ],
-                    ),
+                  // Requested: one location-refresh control is enough - the
+                  // standalone icon button that used to sit here duplicated
+                  // the "موقعك الحالي" bar below, which is itself tappable
+                  // and already shows a refresh icon - so it's dropped,
+                  // along with the logo, replaced by a bouncing brand
+                  // name/color ("بلون النعناع تمشي وتجي").
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: SizedBox(height: 32, child: _BrandMarqueeText()),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -497,60 +492,54 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
   }
 }
 
-class _LogoBadge extends StatelessWidget {
-  const _LogoBadge();
+/// Replaces the old logo badge in the dashboard's top row - requested:
+/// drop the logo image, show the brand name as mint-colored text that
+/// continuously slides back and forth ("تمشي وتجي") across the row
+/// instead of sitting still.
+class _BrandMarqueeText extends StatefulWidget {
+  const _BrandMarqueeText();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 48,
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDark.withOpacity(0.22),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Image.asset('assets/images/trendride-logo-mark.png', fit: BoxFit.contain),
-    );
-  }
+  State<_BrandMarqueeText> createState() => _BrandMarqueeTextState();
 }
 
-class _CircleIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  const _CircleIconButton({required this.icon, required this.onTap});
+class _BrandMarqueeTextState extends State<_BrandMarqueeText>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  )..repeat(reverse: true);
+  late final _slide = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeInOut,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDark.withOpacity(0.22),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+    return AnimatedBuilder(
+      animation: _slide,
+      builder: (context, child) => Align(
+        alignment: Alignment.lerp(
+          Alignment.centerRight,
+          Alignment.centerLeft,
+          _slide.value,
+        )!,
+        child: child,
       ),
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(11),
-            child: Icon(icon, color: AppColors.primary, size: 21),
-          ),
+      child: const Text(
+        'Trend Ride Client',
+        style: TextStyle(
+          fontFamily: 'El Messiri',
+          fontWeight: FontWeight.bold,
+          fontSize: 17,
+          letterSpacing: 0.4,
+          color: AppColors.accent,
         ),
       ),
     );
