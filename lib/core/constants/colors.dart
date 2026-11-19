@@ -9,14 +9,16 @@ class AppColors {
   static const Color primary = Color(0xFF006D36);
   static const Color primaryDark = Color(0xFF004F27);
   static const Color secondary = Color(0xFF00A651);
-  // Requested: the app's bars/buttons/bottom-nav selected state ("شريط
-  // وأزرار التطبيق") should all pick up the same brand blue used on the
-  // home screen's map (MapPinMarker, the water tint) - was near-black
-  // (#1A1A1A). AppBarTheme.backgroundColor and elevatedButtonTheme's
-  // default background (app_theme.dart) both read this value directly, so
-  // changing it here alone recolors every plain AppBar and default
-  // ElevatedButton app-wide, not just the home screen.
-  static const Color accent = Color(0xFF1E88E5);
+  // Requested: the app's bars/other buttons ("شريط وأزار أخرى") should be
+  // "نعناع بلون لوغو" (mint, the logo's own color) instead of the blue
+  // this was previously changed to - same vivid green as [secondary],
+  // the logo's brand green. AppBarTheme.backgroundColor and
+  // elevatedButtonTheme's default background (app_theme.dart) both read
+  // this value directly, so changing it here alone recolors every plain
+  // AppBar and default ElevatedButton app-wide, plus the bottom nav's
+  // selected-tab pill and the map pin/water tint (MapPinMarker,
+  // customer_home_screen.dart), not just one screen.
+  static const Color accent = Color(0xFF00A651);
   static const Color background = Color(0xFFEBEEF2);
   static const Color surface = Color(0xFFFFFFFF);
 

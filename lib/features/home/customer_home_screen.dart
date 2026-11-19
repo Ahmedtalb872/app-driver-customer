@@ -299,11 +299,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
                 pickupLng: _pickupLng,
                 hidePoiIcons: true,
                 showControls: false,
-                // Requested: "لون أزرق الذي في اللوغو" - tints the map's
-                // water the same brand blue as AppColors.accent (also used
+                // Requested: "نعناع بلون لوغو" - tints the map's water the
+                // same brand mint/green as AppColors.accent (also used
                 // app-wide now for bars/buttons/the map pin), instead of
                 // Google's default blue.
-                tintColorHex: '#1E88E5',
+                tintColorHex: '#00A651',
               ),
             ),
             SafeArea(
