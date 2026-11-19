@@ -266,73 +266,57 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     );
   }
 
+  /// Requested: "اريد الخريطة ان تملئ جميع خلفية التطبيق في الواجهة
+  /// الرئيسية" - the live map now fills the entire dashboard as a fixed
+  /// backdrop (centered on the detected pickup point, same as every other
+  /// map in the app), not just a header strip - the logo/locate row, the
+  /// "موقعك الحالي" card, and the service cards all float and scroll over
+  /// it instead. Non-interactive (a glance, not something to pan/zoom from
+  /// here) with its own +/- and locate controls hidden - the locate button
+  /// in the row below already covers that action.
   Widget _buildDashboardView() {
-    return Column(
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        _buildMapHeader(),
-        Expanded(
+        RealMapWidget(
+          interactive: false,
+          pickupLat: _pickupLat,
+          pickupLng: _pickupLng,
+          hidePoiIcons: true,
+          showControls: false,
+        ),
+        SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            child: _buildServiceCards(),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const _LogoBadge(),
+                      _CircleIconButton(
+                        icon: _isLocating
+                            ? Icons.hourglass_empty
+                            : Icons.my_location_rounded,
+                        onTap: _isLocating ? null : _determinePickup,
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: _buildLocationBar(),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: _buildServiceCards(),
+                ),
+              ],
+            ),
           ),
         ),
       ],
-    );
-  }
-
-  /// Requested: "اجعل الخريطة هي الخلفية هنا" - a live map behind the top
-  /// of the dashboard (centered on the detected pickup point, same as
-  /// every other map in the app) instead of a flat brand-colored header,
-  /// matching the live-map-first look of most ride-hailing home screens.
-  /// Non-interactive (a glance, not something to pan/zoom from here) - the
-  /// logo/locate button and the "موقعك الحالي" card float on top of it, the
-  /// latter anchored to the map's bottom edge so it reads as the thing the
-  /// map is actually showing.
-  Widget _buildMapHeader() {
-    return ClipRect(
-      child: SizedBox(
-        height: 300,
-        child: Stack(
-        fit: StackFit.expand,
-        children: [
-          RealMapWidget(
-            interactive: false,
-            pickupLat: _pickupLat,
-            pickupLng: _pickupLng,
-            hidePoiIcons: true,
-            // Requested: this header is a glance, not something to zoom/
-            // re-center from - the map's own floating +/- and locate
-            // buttons were just clutter here, doubly so since the locate
-            // button in the row below already covers that action.
-            showControls: false,
-          ),
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const _LogoBadge(),
-                  _CircleIconButton(
-                    icon: _isLocating
-                        ? Icons.hourglass_empty
-                        : Icons.my_location_rounded,
-                    onTap: _isLocating ? null : _determinePickup,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
-            child: _buildLocationBar(),
-          ),
-        ],
-        ),
-      ),
     );
   }
 
