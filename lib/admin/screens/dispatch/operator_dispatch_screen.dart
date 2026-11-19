@@ -317,10 +317,10 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
   }
 
   /// Tiered discount rate for [_estimatedFare]: none at/below the minimum
-  /// fare, 13% above it but under 200, 17% at 200 or above.
+  /// fare, 13% above it but under 200, 14% at 200 or above.
   double _discountRateFor(double fare, double minimumFare) {
     if (fare <= minimumFare) return 0;
-    return fare >= 200 ? 0.17 : 0.13;
+    return fare >= 200 ? 0.14 : 0.13;
   }
 
   /// What actually gets sent to [_repository.dispatchTrip] - the operator's
