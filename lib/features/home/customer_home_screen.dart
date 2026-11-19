@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/colors.dart';
 import '../../core/services/geocoding_service.dart';
 import '../../core/services/ride_repository.dart';
+import '../../core/widgets/real_map_widget.dart';
 import '../destinations/data/repositories/destination_search_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
@@ -237,66 +238,106 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       bottomNavigationBar: _buildBottomNavigationBar(),
-      body: screens[_currentIndex],
+      // Requested: a plain cut between tabs read as the app "jumping" -
+      // fades/slides the new tab in instead of swapping instantly. Keyed on
+      // the tab index so AnimatedSwitcher treats each tab as a distinct
+      // widget (otherwise two StatelessWidget subtrees of the same runtime
+      // type - e.g. switching away and back to MyTripsScreen - would be
+      // treated as "the same widget, just rebuilt" and never animate).
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.02),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(
+          key: ValueKey(_currentIndex),
+          child: screens[_currentIndex],
+        ),
+      ),
     );
   }
 
   Widget _buildDashboardView() {
-    return SingleChildScrollView(
-      child: Column(
+    return Column(
+      children: [
+        _buildMapHeader(),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            child: _buildServiceCards(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Requested: "اجعل الخريطة هي الخلفية هنا" - a live map behind the top
+  /// of the dashboard (centered on the detected pickup point, same as
+  /// every other map in the app) instead of a flat brand-colored header,
+  /// matching the live-map-first look of most ride-hailing home screens.
+  /// Non-interactive (a glance, not something to pan/zoom from here) - the
+  /// logo/locate button and the "موقعك الحالي" card float on top of it, the
+  /// latter anchored to the map's bottom edge so it reads as the thing the
+  /// map is actually showing.
+  Widget _buildMapHeader() {
+    return SizedBox(
+      height: 300,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          // Full-bleed brand header - extends behind the status bar (hence
-          // SafeArea below is `top: false`, this Container handles that
-          // inset itself) so the gold reaches the very top edge instead of
-          // stopping short of it.
-          Container(
-            width: double.infinity,
-            color: AppColors.accent,
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 14,
-              bottom: 14,
-            ),
-            child: const Text(
-              'Trend Ride',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'El Messiri',
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: Colors.white,
-                letterSpacing: 0.5,
+          RealMapWidget(
+            interactive: false,
+            pickupLat: _pickupLat,
+            pickupLng: _pickupLng,
+            hidePoiIcons: true,
+          ),
+          // A plain map reads poorly right under the status bar icons/
+          // notch - darkens just the very top, fading out well before the
+          // logo row so the map itself still looks clean.
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black.withOpacity(0.32), Colors.transparent],
+                  stops: const [0.0, 0.4],
+                ),
               ),
             ),
           ),
           SafeArea(
-            top: false,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const _LogoBadge(),
-                      _CircleIconButton(
-                        icon: _isLocating
-                            ? Icons.hourglass_empty
-                            : Icons.my_location_rounded,
-                        onTap: _isLocating ? null : _determinePickup,
-                      ),
-                    ],
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const _LogoBadge(),
+                  _CircleIconButton(
+                    icon: _isLocating
+                        ? Icons.hourglass_empty
+                        : Icons.my_location_rounded,
+                    onTap: _isLocating ? null : _determinePickup,
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                  child: _buildLocationBar(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                  child: _buildServiceCards(),
-                ),
-              ],
+                ],
+              ),
             ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: _buildLocationBar(),
           ),
         ],
       ),
@@ -414,25 +455,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
     _NavItemData(Icons.person_rounded, l10n.navProfile),
   ];
 
+  /// Requested: a different shape from the old fully-rounded floating pill
+  /// with a margin on every side - now a sheet attached flush to the
+  /// bottom and sides of the screen, rounded only at the top two corners.
+  /// Its own SafeArea absorbs the home-indicator inset instead of leaving a
+  /// visible gap below the bar.
   Widget _buildBottomNavigationBar() {
     final navItems = _navItems(AppLocalizations.of(context)!);
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1F000000),
-              blurRadius: 20,
-              offset: Offset(0, 8),
-            ),
-          ],
-        ),
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1F000000),
+            blurRadius: 18,
+            offset: Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -669,7 +714,13 @@ class _NavItem extends StatelessWidget {
     // easy-to-spot-in-a-screenshot marker to confirm a build actually
     // reached the device/browser being tested, independent of whatever's
     // going on with the home dashboard's where-to card.
-    final color = selected ? AppColors.accent : AppColors.secondaryText;
+    //
+    // Requested a different shape for the bottom bar's controls too - a
+    // solid filled pill (icon turns white against it) instead of the old
+    // tinted-background-plus-outline, a clearer "this one's active" signal
+    // at a glance than an outline alone.
+    final iconColor = selected ? Colors.white : AppColors.secondaryText;
+    final labelColor = selected ? AppColors.accent : AppColors.secondaryText;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -682,21 +733,16 @@ class _NavItem extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color: selected
-                    ? AppColors.accent.withOpacity(0.15)
-                    : Colors.transparent,
-                border: selected
-                    ? Border.all(color: AppColors.accent, width: 1.5)
-                    : null,
+                color: selected ? AppColors.accent : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Icon(data.icon, color: color, size: 22),
+              child: Icon(data.icon, color: iconColor, size: 22),
             ),
             const SizedBox(height: 4),
             Text(
               data.label,
               style: TextStyle(
-                color: color,
+                color: labelColor,
                 fontSize: 11,
                 fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                 fontFamily: 'El Messiri',
