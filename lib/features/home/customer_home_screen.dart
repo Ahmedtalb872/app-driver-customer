@@ -306,21 +306,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
             // button in the row below already covers that action.
             showControls: false,
           ),
-          // A plain map reads poorly right under the status bar icons/
-          // notch - darkens just the very top, fading out well before the
-          // logo row so the map itself still looks clean.
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.black.withOpacity(0.32), Colors.transparent],
-                  stops: const [0.0, 0.4],
-                ),
-              ),
-            ),
-          ),
           SafeArea(
             bottom: false,
             child: Padding(
