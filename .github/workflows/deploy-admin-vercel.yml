@@ -75,9 +75,15 @@ jobs:
           {
             "buildCommand": null,
             "installCommand": null,
-            "framework": null
+            "framework": null,
+            "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
           }
           EOF
+      # Requested context: the admin app uses path URLs (usePathUrlStrategy,
+      # e.g. /admin/dispatch), so reloading or opening any non-root address
+      # must serve the app shell - otherwise Vercel answers 404 NOT_FOUND.
+      # Real files (main.dart.js, assets/) are still served as-is, since
+      # Vercel checks the filesystem before applying rewrites.
 
       - name: Link Vercel project
         working-directory: ${{ runner.temp }}/deploy
