@@ -484,7 +484,12 @@ class _OperatorDispatchScreenState extends State<OperatorDispatchScreen> {
     required TextEditingController controller,
   }) async {
     if (controller.text.trim().isNotEmpty) return;
-    final address = await GeocodingService.instance.reverseGeocode(lat, lng);
+    // Same "بالقرب من <أقرب موقع معروف>" label the customer app uses, so an
+    // operator-placed pin reads like a customer's own pin. Raw Nominatim
+    // (a street/intersection name like "المفترق") is only a fallback.
+    final address =
+        await _destinationSearchRepository.nearbyLabel(lat, lng) ??
+        await GeocodingService.instance.reverseGeocode(lat, lng);
     if (address == null || !mounted) return;
     if (controller.text.trim().isNotEmpty) return;
     setState(() => controller.text = address);
