@@ -478,6 +478,12 @@ class _RealMapWidgetState extends State<RealMapWidget>
       scrollGesturesEnabled: widget.interactive,
       rotateGesturesEnabled: widget.interactive,
       tiltGesturesEnabled: widget.interactive,
+      // Web only: the default ("auto"/cooperative on a scrollable page) makes
+      // one-finger drags scroll the page and needs two fingers to pan the
+      // map, so an interactive map is made greedy to pan with one finger.
+      webGestureHandling: widget.interactive
+          ? gmaps.WebGestureHandling.greedy
+          : null,
       zoomControlsEnabled: false, // Custom +/- buttons in build() instead.
       myLocationButtonEnabled: false, // Custom location button instead.
       style: _mapStyleJson,
