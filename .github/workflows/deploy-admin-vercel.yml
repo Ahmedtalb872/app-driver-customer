@@ -97,3 +97,20 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: npx --yes vercel deploy --prod --token="$VERCEL_TOKEN" --yes --debug
+
+      # Requested: the same admin dashboard also published on a second Vercel
+      # project named "trend" (trend.vercel.app). Linked and deployed after the
+      # hudhud-admin-vercel deploy above, since `vercel link` rewrites the
+      # project link in this same directory.
+      - name: Link Vercel project (trend)
+        working-directory: ${{ runner.temp }}/deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel link --yes --project=trend --token="$VERCEL_TOKEN"
+
+      - name: Deploy to Vercel (trend)
+        working-directory: ${{ runner.temp }}/deploy
+        timeout-minutes: 3
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel deploy --prod --token="$VERCEL_TOKEN" --yes --debug
