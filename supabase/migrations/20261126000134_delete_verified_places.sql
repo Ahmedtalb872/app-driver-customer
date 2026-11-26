@@ -1,6 +1,5 @@
--- Requested: delete the places saved/verified in the admin dashboard
--- (the "موثّق" marked rows in الأماكن) because their coordinates are
--- inaccurate. Categories are kept. Saved/recent places of customers still
--- exist, with place_id set to null (on delete set null), so their own
--- chosen points are not lost.
-delete from public.places where is_verified = true;
+-- Requested: every place in the admin dashboard's الأماكن has inaccurate
+-- coordinates, so remove all of them and let the admins re-add them from
+-- scratch. Categories are kept. Customers' saved/recent places remain,
+-- with place_id set to null (on delete set null).
+delete from public.places;
