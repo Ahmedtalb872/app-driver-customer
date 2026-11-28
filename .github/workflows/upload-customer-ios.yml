@@ -1,0 +1,109 @@
+name: Upload customer app to App Store Connect (manual)
+
+# Builds a signed iOS archive on a GitHub-hosted macOS runner and uploads it
+# to App Store Connect. Manual trigger only (workflow_dispatch): nothing gets
+# uploaded to Apple on an ordinary push.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   APP_STORE_CONNECT_KEY_ID        - Key ID of an App Store Connect API key (Admin role)
+#   APP_STORE_CONNECT_ISSUER_ID     - Issuer ID shown on the same API keys page
+#   APP_STORE_CONNECT_PRIVATE_KEY   - full contents of the downloaded AuthKey_*.p8 file
+#   APPLE_TEAM_ID                   - 10-character Team ID from the Apple Developer account
+#   SUPABASE_URL / SUPABASE_ANON_KEY / MAPTILER_API_KEY - same as the other builds
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upload-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Write app.env
+        run: |
+          echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> app.env
+          echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> app.env
+          echo "MAPTILER_API_KEY=${{ secrets.MAPTILER_API_KEY }}" >> app.env
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate iOS project files and pods
+        run: |
+          flutter build ios --config-only --release
+          cd ios && pod install
+
+      - name: Install App Store Connect API key
+        env:
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$PRIVATE_KEY" > ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
+
+      - name: Archive
+        run: |
+          xcodebuild \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            archive
+
+      - name: Export IPA
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportPath "$RUNNER_TEMP/ipa" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Upload to App Store Connect
+        run: |
+          IPA=$(ls "$RUNNER_TEMP"/ipa/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+
+      - name: Keep IPA as a run artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: customer-ios-ipa
+          path: ${{ runner.temp }}/ipa/*.ipa
+          if-no-files-found: ignore
