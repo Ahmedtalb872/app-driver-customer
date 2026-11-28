@@ -42,7 +42,7 @@ jobs:
 
       - name: Generate iOS project files and pods
         run: |
-          flutter build ios --config-only --release
+          flutter build ios --release --no-codesign
           cd ios && pod install
 
       - name: Install App Store Connect API key
