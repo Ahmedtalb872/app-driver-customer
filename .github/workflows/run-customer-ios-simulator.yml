@@ -1,0 +1,108 @@
+name: Run customer app in iOS simulator (manual)
+
+# Builds the customer app for the iOS simulator on a GitHub-hosted macOS
+# runner, boots an iPhone simulator there, installs and launches the app,
+# and takes screenshots over about a minute. Fails the run if the app
+# process disappears (a crash on launch) and attaches any crash report.
+# Nothing is uploaded to Apple and nothing needs local disk space.
+#
+# Limits: the simulator starts logged out, so the registration / login
+# flow and anything behind it (the home screen's map, for example) is only
+# reached if the app routes there on its own. Use the screenshots and the
+# crash report to check the launch path.
+#
+# Uses the same secrets as the iOS upload workflow:
+#   SUPABASE_URL / SUPABASE_ANON_KEY / MAPTILER_API_KEY / GOOGLE_MAPS_API_KEY
+
+on:
+  workflow_dispatch:
+
+jobs:
+  simulator-run:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Write app.env
+        run: |
+          echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> app.env
+          echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> app.env
+          echo "MAPTILER_API_KEY=${{ secrets.MAPTILER_API_KEY }}" >> app.env
+
+      - name: Write iOS Google Maps key
+        env:
+          MAPS_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          printf 'GOOGLE_MAPS_API_KEY = %s\n' "$MAPS_KEY" > ios/Flutter/ApiKeys.xcconfig
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build for simulator
+        run: |
+          flutter build ios --simulator --debug
+          cd ios && pod install
+
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          picks = [d for runtime, ds in devices.items() if "iOS" in runtime
+                   for d in ds if d["name"].startswith("iPhone") and d["isAvailable"]]
+          # Prefer a 6.7"-class model so the screenshots match App Store sizes.
+          picks.sort(key=lambda d: (0 if "Pro Max" in d["name"] or "Plus" in d["name"] else 1, d["name"]))
+          print(picks[0]["udid"])
+          ')
+          echo "UDID=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Install and launch the app
+        env:
+          UDID: ${{ steps.sim.outputs.UDID }}
+        run: |
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$UDID" com.alhudhud.lizeboun
+          mkdir -p "$RUNNER_TEMP/shots"
+          for i in 1 2 3 4; do
+            sleep 15
+            xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/shot_$i.png" || true
+            if ! xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q com.alhudhud.lizeboun; then
+              echo "::error::App process is no longer running after ${i}x15s"
+              echo "CRASHED=1" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+
+      - name: Show crash report if the app died
+        if: always()
+        run: |
+          REPORT=$(ls -t ~/Library/Logs/DiagnosticReports/*Runner* 2>/dev/null | head -1)
+          if [ -n "$REPORT" ]; then
+            echo "Latest crash report: $REPORT"
+            head -c 6000 "$REPORT"
+            cp "$REPORT" "$RUNNER_TEMP/shots/crash_report.ips" || true
+          else
+            echo "No Runner crash report found."
+          fi
+
+      - name: Upload screenshots and crash report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: customer-ios-simulator-run
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+
+      - name: Fail if the app crashed
+        if: env.CRASHED == '1'
+        run: exit 1
