@@ -37,6 +37,19 @@ jobs:
           echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> app.env
           echo "MAPTILER_API_KEY=${{ secrets.MAPTILER_API_KEY }}" >> app.env
 
+      - name: Write iOS Google Maps key
+        # Without this the iOS build never calls GMSServices.provideAPIKey
+        # (AppDelegate.swift reads GoogleMapsApiKey from Info.plist, which
+        # comes from this xcconfig), and the home screen's map crashes the
+        # app on launch. Same GOOGLE_MAPS_API_KEY secret the Android build uses.
+        env:
+          MAPS_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          printf 'GOOGLE_MAPS_API_KEY = %s\n' "$MAPS_KEY" > ios/Flutter/ApiKeys.xcconfig
+          if ! grep -q '^GOOGLE_MAPS_API_KEY = .' ios/Flutter/ApiKeys.xcconfig; then
+            echo "::warning::GOOGLE_MAPS_API_KEY secret is empty - the iOS build will crash on the map screen"
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
