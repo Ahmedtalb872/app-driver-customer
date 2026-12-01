@@ -120,7 +120,8 @@ jobs:
           STATUS=$?
           kill $SHOOTER 2>/dev/null
           # Keep only the last 6 map screenshots (the map on screen).
-          ls "$RUNNER_TEMP"/shots/map_*.png 2>/dev/null | sort | head -n -6 | xargs rm -f
+          N=$(ls "$RUNNER_TEMP"/shots/map_*.png 2>/dev/null | wc -l)
+          ls "$RUNNER_TEMP"/shots/map_*.png 2>/dev/null | sort | awk -v n="$N" 'NR <= n - 6' | xargs rm -f
           exit $STATUS
 
       - name: Show crash report if the app died
