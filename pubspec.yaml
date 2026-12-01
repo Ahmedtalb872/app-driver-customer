@@ -92,7 +92,7 @@ dependencies:
   # that doesn't exist in that resolved version's actual Android sources -
   # "error: cannot find symbol" on every build. 13.x's registration matches
   # its real Android implementation.
-  device_info_plus: 13.2.0
+  device_info_plus: ^13.2.0
   # Reads the real installed build's version name/number for the About
   # screen - it used to show a hardcoded "1.0.0+1" string that never
   # reflected what was actually installed.
