@@ -126,6 +126,17 @@ jobs:
           ls "$RUNNER_TEMP"/shots/map_*.png 2>/dev/null | sort | awk -v n="$N" 'NR <= n - 8' | xargs rm -f
           exit $STATUS
 
+      - name: Google Maps messages from the simulator log
+        # Tells apart a key/API problem ("API key" / "not authorized"
+        # messages from the Maps SDK) from a rendering problem on the VM.
+        if: always()
+        env:
+          UDID: ${{ steps.sim.outputs.UDID }}
+        run: |
+          xcrun simctl spawn "$UDID" log show --last 15m --style compact \
+            --predicate 'process == "Runner"' 2>/dev/null \
+            | grep -i -E "google|gms|maps|api key|metal|tile" | tail -60 || true
+
       - name: Print the last map screenshot into the log
         # Lets the result be checked from the log alone (base64 JPEG,
         # between the BEGIN/END markers), without downloading the artifact.
