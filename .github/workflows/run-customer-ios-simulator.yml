@@ -19,11 +19,21 @@ on:
 
 jobs:
   simulator-run:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Select the newest installed Xcode
+        # device_info_plus needs the Xcode 26 SDK (NSProcessInfo.isiOSAppOnVision);
+        # Xcode 16 cannot compile it. Pick the newest Xcode on the image.
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          case "$XCODE" in *Xcode_26*) ;; *) echo "::error::No Xcode 26 on this image ($XCODE)"; exit 1;; esac
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
