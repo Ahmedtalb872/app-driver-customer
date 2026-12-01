@@ -1,5 +1,5 @@
 // Runs on a real iOS simulator (see .github/workflows/run-customer-ios-simulator.yml).
-// Puts the home screen's map widget on screen and keeps it there for a while,
+// Puts the home screen's map widget on screen and keeps it there for 20 seconds,
 // which is exactly where a TestFlight build closed right after the logo when
 // the Google Maps key was missing. EXPECT_GOOGLE says which engine the build
 // should pick: true when the key was built in, false when it was left out
@@ -31,9 +31,9 @@ void main() {
       ),
     );
 
-    // Give the native map view time to be created and draw; a crash here
+    // Give the native map view 20 seconds to be created and draw; a crash here
     // ends the test process and fails the step.
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }
 
