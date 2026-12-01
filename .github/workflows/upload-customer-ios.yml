@@ -36,6 +36,7 @@ jobs:
           echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> app.env
           echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> app.env
           echo "MAPTILER_API_KEY=${{ secrets.MAPTILER_API_KEY }}" >> app.env
+          echo "GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}" >> app.env
 
       - name: Write iOS Google Maps key
         # Without this the iOS build never calls GMSServices.provideAPIKey
