@@ -16,6 +16,11 @@ name: Run customer app in iOS simulator (manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      with_maps_key:
+        description: "Build with the Google Maps key (uncheck to test the no-key fallback)"
+        type: boolean
+        default: true
 
 jobs:
   simulator-run:
@@ -45,11 +50,15 @@ jobs:
           echo "SUPABASE_URL=${{ secrets.SUPABASE_URL }}" >> app.env
           echo "SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> app.env
           echo "MAPTILER_API_KEY=${{ secrets.MAPTILER_API_KEY }}" >> app.env
+          if [ "${{ inputs.with_maps_key }}" != "false" ]; then
+            echo "GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}" >> app.env
+          fi
 
       - name: Write iOS Google Maps key
         env:
           MAPS_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
+          if [ "${{ inputs.with_maps_key }}" = "false" ]; then MAPS_KEY=""; fi
           printf 'GOOGLE_MAPS_API_KEY = %s\n' "$MAPS_KEY" > ios/Flutter/ApiKeys.xcconfig
 
       - name: Install dependencies
@@ -92,6 +101,16 @@ jobs:
               break
             fi
           done
+
+      - name: Map screen test on the simulator
+        # Puts the home screen's map on the simulator; a native crash fails
+        # this step. Checks that the expected map engine was used.
+        env:
+          UDID: ${{ steps.sim.outputs.UDID }}
+        run: |
+          EXPECT=true
+          if [ "${{ inputs.with_maps_key }}" = "false" ]; then EXPECT=false; fi
+          flutter test integration_test/map_smoke_test.dart -d "$UDID" --dart-define=EXPECT_GOOGLE=$EXPECT
 
       - name: Show crash report if the app died
         if: always()
