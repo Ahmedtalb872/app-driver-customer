@@ -124,6 +124,18 @@ jobs:
           ls "$RUNNER_TEMP"/shots/map_*.png 2>/dev/null | sort | awk -v n="$N" 'NR <= n - 6' | xargs rm -f
           exit $STATUS
 
+      - name: Print the last map screenshot into the log
+        # Lets the result be checked from the log alone (base64 JPEG,
+        # between the BEGIN/END markers), without downloading the artifact.
+        if: always()
+        run: |
+          LAST=$(ls "$RUNNER_TEMP"/shots/map_*.png 2>/dev/null | sort | tail -1)
+          if [ -z "$LAST" ]; then echo "No map screenshot taken."; exit 0; fi
+          sips -Z 700 -s format jpeg -s formatOptions 60 "$LAST" --out "$RUNNER_TEMP/map_small.jpg" >/dev/null
+          echo "MAP_SCREENSHOT_BEGIN"
+          base64 -i "$RUNNER_TEMP/map_small.jpg" | fold -w 200
+          echo "MAP_SCREENSHOT_END"
+
       - name: Show crash report if the app died
         if: always()
         run: |
