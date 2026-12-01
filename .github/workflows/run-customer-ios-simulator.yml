@@ -110,7 +110,18 @@ jobs:
         run: |
           EXPECT=true
           if [ "${{ inputs.with_maps_key }}" = "false" ]; then EXPECT=false; fi
+          # Screenshot the simulator every 3 seconds while the map test runs,
+          # so the run's artifact shows the map itself.
+          mkdir -p "$RUNNER_TEMP/shots"
+          ( i=0; while true; do i=$((i+1)); xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/map_$(printf %03d $i).png" >/dev/null 2>&1; sleep 3; done ) &
+          SHOOTER=$!
+          set +e
           flutter test integration_test/map_smoke_test.dart -d "$UDID" --dart-define=EXPECT_GOOGLE=$EXPECT
+          STATUS=$?
+          kill $SHOOTER 2>/dev/null
+          # Keep only the last 6 map screenshots (the map on screen).
+          ls "$RUNNER_TEMP"/shots/map_*.png 2>/dev/null | sort | head -n -6 | xargs rm -f
+          exit $STATUS
 
       - name: Show crash report if the app died
         if: always()
