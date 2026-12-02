@@ -10,6 +10,7 @@ import '../../core/auth/app_role.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/config/demo_mode_config.dart';
 import '../../core/constants/colors.dart';
+import '../../core/utils/latin_digits_input.dart';
 import '../../core/services/push_notifications.dart';
 import '../../core/services/session_guard_service.dart';
 import '../../providers/app_state_provider.dart';
@@ -528,7 +529,7 @@ class _PhoneCodeLoginScreenState extends State<PhoneCodeLoginScreen> {
             textAlign: TextAlign.left,
             maxLength: 8,
             inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
+              const LatinDigitsInputFormatter(),
               LengthLimitingTextInputFormatter(8),
             ],
             style: const TextStyle(
@@ -628,6 +629,10 @@ class _PhoneCodeLoginScreenState extends State<PhoneCodeLoginScreen> {
             keyboardType: TextInputType.number,
             textAlign: TextAlign.center,
             maxLength: 6,
+            inputFormatters: const [
+              LatinDigitsInputFormatter(),
+              LengthLimitingTextInputFormatter(6),
+            ],
             style: const TextStyle(
               fontSize: 24,
               letterSpacing: 8,
@@ -874,7 +879,7 @@ class _PhoneCodeLoginScreenState extends State<PhoneCodeLoginScreen> {
             textAlign: TextAlign.left,
             maxLength: 8,
             inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
+              const LatinDigitsInputFormatter(),
               LengthLimitingTextInputFormatter(8),
             ],
             style: const TextStyle(
