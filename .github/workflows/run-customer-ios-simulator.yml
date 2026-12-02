@@ -164,6 +164,19 @@ jobs:
             echo "No Runner crash report found."
           fi
 
+      - name: Package the simulator app for Appetize
+        # Zips the simulator build (Runner.app) so it can be uploaded to a
+        # browser-based iPhone simulator and tried without a Mac build.
+        if: always()
+        run: |
+          if [ -d build/ios/iphonesimulator/Runner.app ]; then
+            mkdir -p "$RUNNER_TEMP/shots"
+            (cd build/ios/iphonesimulator && zip -qr "$RUNNER_TEMP/shots/Runner-simulator.zip" Runner.app)
+            ls -la "$RUNNER_TEMP/shots/Runner-simulator.zip"
+          else
+            echo "No simulator app was built."
+          fi
+
       - name: Upload screenshots and crash report
         if: always()
         uses: actions/upload-artifact@v4
