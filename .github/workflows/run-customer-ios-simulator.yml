@@ -68,6 +68,11 @@ jobs:
         run: |
           flutter build ios --simulator --debug
           cd ios && pod install
+          # Move Google Maps to the newest SDK the plugin allows (it resolved to 9.x),
+          # then rebuild so the new SDK is the one in the app.
+          pod update GoogleMaps Google-Maps-iOS-Utils --no-repo-update || pod update GoogleMaps || true
+          pod list | grep -i "GoogleMaps\|Google-Maps" || true
+          cd .. && flutter build ios --simulator --debug
 
       - name: Boot an iPhone simulator
         id: sim
