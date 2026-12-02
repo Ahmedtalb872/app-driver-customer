@@ -21,6 +21,11 @@ on:
         description: "Build with the Google Maps key (uncheck to test the no-key fallback)"
         type: boolean
         default: true
+      build_mode:
+        description: "Flutter build mode for the simulator app (profile runs without the debug connection that Appetize cannot provide)"
+        type: choice
+        options: [debug, profile]
+        default: debug
 
 jobs:
   simulator-run:
@@ -66,9 +71,9 @@ jobs:
 
       - name: Build for simulator
         run: |
-          flutter build ios --simulator --debug
+          flutter build ios --simulator --${{ inputs.build_mode }}
           cd ios && pod install
-          cd .. && flutter build ios --simulator --debug
+          cd .. && flutter build ios --simulator --${{ inputs.build_mode }}
 
       - name: Boot an iPhone simulator
         id: sim
