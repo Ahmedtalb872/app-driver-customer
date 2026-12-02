@@ -66,12 +66,8 @@ jobs:
 
       - name: Build for simulator
         run: |
-          # Generate the iOS project and Podfile without compiling, then move
-          # Google Maps to the newest SDK the plugin allows, and compile once.
-          flutter build ios --config-only --simulator --debug
-          cd ios && pod install --repo-update || pod install
-          pod update GoogleMaps Google-Maps-iOS-Utils --no-repo-update || pod update GoogleMaps || true
-          pod list | grep -i "GoogleMaps\|Google-Maps" || true
+          flutter build ios --simulator --debug
+          cd ios && pod install
           cd .. && flutter build ios --simulator --debug
 
       - name: Boot an iPhone simulator
