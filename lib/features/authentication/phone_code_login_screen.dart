@@ -629,8 +629,8 @@ class _PhoneCodeLoginScreenState extends State<PhoneCodeLoginScreen> {
             keyboardType: TextInputType.number,
             textAlign: TextAlign.center,
             maxLength: 6,
-            inputFormatters: const [
-              LatinDigitsInputFormatter(),
+            inputFormatters: [
+              const LatinDigitsInputFormatter(),
               LengthLimitingTextInputFormatter(6),
             ],
             style: const TextStyle(
