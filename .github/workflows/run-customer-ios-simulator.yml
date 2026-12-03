@@ -79,8 +79,9 @@ jobs:
           p = 'ios/Podfile'
           s = open(p, encoding='utf-8').read()
           pins = ("  pod 'GoogleMaps', '~> 10.0'\n"
-                  "  pod 'Google-Maps-iOS-Utils', '~> 6.1'\n")
+                  "  pod 'Google-Maps-iOS-Utils', '~> 6.1.3'\n")
           s = re.sub(r"(target 'Runner' do\n)", lambda m: m.group(1) + pins, s, count=1)
+          s = re.sub(r"platform :ios, '[0-9.]+'", "platform :ios, '16.0'", s, count=1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
           cd ios && pod install
