@@ -88,20 +88,24 @@ jobs:
           cd ios && pod install
           pod list | grep -i "GoogleMaps\|Google-Maps" || true
           cd ..
-          mkdir -p "$RUNNER_TEMP/shots"
-          # The last run sat silent in xcodebuild for two hours. Log the full
-          # build, and every 5 minutes list the compiler/linker processes still
-          # running, so a hang shows what it is stuck on.
+          # The last two runs sat silent in xcodebuild for about two hours after
+          # pod install. Print the build output and, every 5 minutes, the build
+          # processes still running into this step's log, so a hang shows what
+          # it is stuck on. A 40-minute watchdog ends a hung build so the later
+          # steps (and their logs) still run.
           ( while sleep 300; do
-              echo "--- $(date -u +%H:%M:%S)"
-              ps -axo etime,command | grep -E "xcodebuild|clang|swift|ld |actool|ibtool|codesign|pod |rsync" | grep -v grep | cut -c1-250 | tail -15
-            done ) > "$RUNNER_TEMP/shots/build-watch.log" 2>&1 &
+              echo "--- build processes at $(date -u +%H:%M:%S)"
+              ps -axo etime,pid,ppid,%cpu,command | grep -E "xcodebuild|swift|clang|/ld|Ld |CompileC|ibtool|actool|codesign|pod |ruby|git " | grep -v grep | cut -c1-260 | tail -25
+            done ) &
           WATCHER=$!
+          ( sleep 2400; echo "WATCHDOG: build still running after 40 minutes, stopping it"; pkill -f "flutter build ios"; pkill -f xcodebuild ) &
+          WATCHDOG=$!
           set +e
-          flutter build ios --simulator --debug -v > "$RUNNER_TEMP/shots/flutter-build.log" 2>&1
+          flutter build ios --simulator --debug -v
           BUILD_STATUS=$?
-          kill $WATCHER 2>/dev/null
-          tail -n 120 "$RUNNER_TEMP/shots/flutter-build.log"
+          pkill -P $WATCHER 2>/dev/null; kill $WATCHER 2>/dev/null
+          pkill -P $WATCHDOG 2>/dev/null; kill $WATCHDOG 2>/dev/null
+          echo "flutter build exit status: $BUILD_STATUS"
           exit $BUILD_STATUS
 
       - name: Boot an iPhone simulator
