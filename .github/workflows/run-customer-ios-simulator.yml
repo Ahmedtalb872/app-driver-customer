@@ -87,7 +87,22 @@ jobs:
           PY
           cd ios && pod install
           pod list | grep -i "GoogleMaps\|Google-Maps" || true
-          cd .. && flutter build ios --simulator --debug
+          cd ..
+          mkdir -p "$RUNNER_TEMP/shots"
+          # The last run sat silent in xcodebuild for two hours. Log the full
+          # build, and every 5 minutes list the compiler/linker processes still
+          # running, so a hang shows what it is stuck on.
+          ( while sleep 300; do
+              echo "--- $(date -u +%H:%M:%S)"
+              ps -axo etime,command | grep -E "xcodebuild|clang|swift|ld |actool|ibtool|codesign|pod |rsync" | grep -v grep | cut -c1-250 | tail -15
+            done ) > "$RUNNER_TEMP/shots/build-watch.log" 2>&1 &
+          WATCHER=$!
+          set +e
+          flutter build ios --simulator --debug -v > "$RUNNER_TEMP/shots/flutter-build.log" 2>&1
+          BUILD_STATUS=$?
+          kill $WATCHER 2>/dev/null
+          tail -n 120 "$RUNNER_TEMP/shots/flutter-build.log"
+          exit $BUILD_STATUS
 
       - name: Boot an iPhone simulator
         id: sim
