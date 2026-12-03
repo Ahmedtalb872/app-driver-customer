@@ -73,7 +73,21 @@ jobs:
         run: |
           # Generate the iOS project (Podfile) without compiling, pin Google Maps
           # to SDK 10.x (9.x draws blank tiles on iOS 26), then build once.
-          flutter build ios --config-only --simulator --debug
+          # Diagnostics for a build that has hung in the last two runs: a
+          # progress line per step, the build processes every 5 minutes, and a
+          # 40-minute watchdog that stops a hung pod/flutter/xcodebuild so the
+          # later steps and logs still run.
+          ( while sleep 300; do
+              echo "--- processes at $(date -u +%H:%M:%S)"
+              ps -axo etime,pid,command | grep -E " pod |ruby|xcodebuild|swift|clang|/ld |flutter" | grep -v grep | cut -c1-260 | tail -25
+            done ) &
+          WATCHER=$!
+          ( sleep 2400; echo "WATCHDOG: still running after 40 minutes, stopping pod/flutter/xcodebuild"; pkill -f "pod install"; pkill -f "flutter build"; pkill -f xcodebuild; pkill -x ruby ) &
+          WATCHDOG=$!
+          set +e
+          echo "== flutter config-only $(date -u +%H:%M:%S)"
+          flutter build ios --config-only --simulator --debug -v
+          echo "== flutter config-only exit $? $(date -u +%H:%M:%S)"
           python3 - <<'PY'
           import re
           p = 'ios/Podfile'
@@ -85,27 +99,16 @@ jobs:
           s = "platform :ios, '16.0'\n" + s
           open(p, 'w', encoding='utf-8').write(s)
           PY
-          cd ios && pod install
-          pod list | grep -i "GoogleMaps\|Google-Maps" || true
+          echo "== pod install $(date -u +%H:%M:%S)"
+          (cd ios && pod install --verbose)
+          echo "== pod install exit $? $(date -u +%H:%M:%S)"
           cd ..
-          # The last two runs sat silent in xcodebuild for about two hours after
-          # pod install. Print the build output and, every 5 minutes, the build
-          # processes still running into this step's log, so a hang shows what
-          # it is stuck on. A 40-minute watchdog ends a hung build so the later
-          # steps (and their logs) still run.
-          ( while sleep 300; do
-              echo "--- build processes at $(date -u +%H:%M:%S)"
-              ps -axo etime,pid,ppid,%cpu,command | grep -E "xcodebuild|swift|clang|/ld|Ld |CompileC|ibtool|actool|codesign|pod |ruby|git " | grep -v grep | cut -c1-260 | tail -25
-            done ) &
-          WATCHER=$!
-          ( sleep 2400; echo "WATCHDOG: build still running after 40 minutes, stopping it"; pkill -f "flutter build ios"; pkill -f xcodebuild ) &
-          WATCHDOG=$!
-          set +e
+          echo "== flutter build $(date -u +%H:%M:%S)"
           flutter build ios --simulator --debug -v
           BUILD_STATUS=$?
-          pkill -P $WATCHER 2>/dev/null; kill $WATCHER 2>/dev/null
-          pkill -P $WATCHDOG 2>/dev/null; kill $WATCHDOG 2>/dev/null
-          echo "flutter build exit status: $BUILD_STATUS"
+          echo "== flutter build exit $BUILD_STATUS $(date -u +%H:%M:%S)"
+          kill $WATCHER $WATCHDOG 2>/dev/null
+          pkill -P $WATCHER 2>/dev/null; pkill -P $WATCHDOG 2>/dev/null
           exit $BUILD_STATUS
 
       - name: Boot an iPhone simulator
