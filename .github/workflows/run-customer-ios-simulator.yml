@@ -85,6 +85,10 @@ jobs:
           ( sleep 2400; echo "WATCHDOG: still running after 40 minutes, stopping pod/flutter/xcodebuild"; pkill -f "pod install"; pkill -f "flutter build"; pkill -f xcodebuild; pkill -x ruby ) &
           WATCHDOG=$!
           set +e
+          # Flutter's Swift Package Manager copies of GoogleMaps and
+          # Google-Maps-iOS-Utils clash with the CocoaPods pins above (1,282
+          # duplicate symbols at link time), so use CocoaPods only.
+          flutter config --no-enable-swift-package-manager
           echo "== flutter config-only $(date -u +%H:%M:%S)"
           flutter build ios --config-only --simulator --debug -v
           echo "== flutter config-only exit $? $(date -u +%H:%M:%S)"
