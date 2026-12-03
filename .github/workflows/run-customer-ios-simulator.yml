@@ -102,7 +102,6 @@ jobs:
           echo "== pod install $(date -u +%H:%M:%S)"
           (cd ios && pod install --verbose)
           echo "== pod install exit $? $(date -u +%H:%M:%S)"
-          cd ..
           echo "== flutter build $(date -u +%H:%M:%S)"
           flutter build ios --simulator --debug -v
           BUILD_STATUS=$?
