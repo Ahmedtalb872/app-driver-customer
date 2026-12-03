@@ -46,6 +46,10 @@ dependencies:
   # native platform channels, web via google_maps_flutter_web (requires
   # the Maps JS API script tag in web/index.html).
   google_maps_flutter: ^2.10.0
+  # Use the iOS Maps implementation built on Google Maps SDK 10.x. The default
+  # iOS package (google_maps_flutter_ios_sdk9) pins SDK 9.x, which draws grey
+  # tiles on iOS 26. This package is iOS-only; Android is unaffected.
+  google_maps_flutter_ios: ^2.18.7
   geolocator: ^11.0.0
   http: ^1.2.1
   supabase_flutter: ^2.8.0
