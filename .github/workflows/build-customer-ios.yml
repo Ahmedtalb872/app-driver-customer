@@ -65,6 +65,9 @@ jobs:
           s = open(p, encoding='utf-8').read()
           s = re.sub(r"^#?\s*platform :ios, '[0-9.]+'\s*$", "", s, flags=re.M)
           s = "platform :ios, '16.0'\n" + s
+          # Pods (the Google Maps plugin's privacy resource bundle among them) must not
+          # ask for a signing identity in this unsigned verification build.
+          s = s.replace("flutter_additional_ios_build_settings(target)", "flutter_additional_ios_build_settings(target)\n      target.build_configurations.each { |config| config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO' }", 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
           flutter build ios --release --no-codesign
