@@ -63,7 +63,7 @@ jobs:
         run: |
           # Generate the iOS project, then set the Podfile to iOS 16 (the Google Maps
           # plugin needs it; Flutter's generated Podfile has no platform line).
-          flutter build ios --config-only --release
+          flutter build ios --config-only --release --no-codesign
           python3 - <<'PY'
           import re
           p = 'ios/Podfile'

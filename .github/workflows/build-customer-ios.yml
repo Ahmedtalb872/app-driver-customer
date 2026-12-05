@@ -58,19 +58,15 @@ jobs:
         run: |
           # Generate the iOS project, then set the Podfile to iOS 16 (the Google Maps
           # plugin needs it; Flutter's generated Podfile has no platform line).
-          flutter build ios --config-only --release
+          # --no-codesign here too: without it the config-only step looks for a
+          # signing identity and stops.
+          flutter build ios --config-only --release --no-codesign
           python3 - <<'PY'
           import re
           p = 'ios/Podfile'
           s = open(p, encoding='utf-8').read()
           s = re.sub(r"^#?\s*platform :ios, '[0-9.]+'\s*$", "", s, flags=re.M)
           s = "platform :ios, '16.0'\n" + s
-          # Pods (the Google Maps plugin's privacy resource bundle among them) must not
-          # ask for a signing identity in this unsigned verification build.
-          s = s.replace("flutter_additional_ios_build_settings(target)", "flutter_additional_ios_build_settings(target)\n      target.build_configurations.each { |config| config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO' }", 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
-          # Compile the app with xcodebuild directly and signing turned off. Flutter's own
-          # --no-codesign build still checks for a signing identity and stops early here.
-          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          flutter build ios --release --no-codesign
