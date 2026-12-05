@@ -70,4 +70,7 @@ jobs:
           s = s.replace("flutter_additional_ios_build_settings(target)", "flutter_additional_ios_build_settings(target)\n      target.build_configurations.each { |config| config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO' }", 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
-          flutter build ios --release --no-codesign
+          # Compile the app with xcodebuild directly and signing turned off. Flutter's own
+          # --no-codesign build still checks for a signing identity and stops early here.
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
