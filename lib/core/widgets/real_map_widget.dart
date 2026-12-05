@@ -513,6 +513,14 @@ class _RealMapWidgetState extends State<RealMapWidget>
   /// (Google's own untouched default style) when neither is set.
   String? get _mapStyleJson {
     final rules = <String>[
+      // iPhone: light grey map with white roads and dark-grey labels, the look
+      // the customer asked for (Android keeps Google's default colours).
+      if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+        '{"elementType": "geometry", "stylers": [{"color": "#f2f2f2"}]}',
+        '{"featureType": "road", "elementType": "geometry", "stylers": [{"color": "#ffffff"}]}',
+        '{"featureType": "road", "elementType": "geometry.stroke", "stylers": [{"color": "#e0e0e0"}]}',
+        '{"elementType": "labels.text.fill", "stylers": [{"color": "#5f6368"}]}',
+      ],
       if (widget.hidePoiIcons) ...[
         '{"featureType": "poi", "stylers": [{"visibility": "off"}]}',
         '{"featureType": "transit", "elementType": "labels.icon", "stylers": [{"visibility": "off"}]}',
