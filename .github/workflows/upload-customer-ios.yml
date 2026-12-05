@@ -51,11 +51,27 @@ jobs:
             echo "::warning::GOOGLE_MAPS_API_KEY secret is empty - the iOS build will crash on the map screen"
           fi
 
+      - name: Use CocoaPods for Google Maps (no Swift Package Manager)
+        # Google Maps comes from the CocoaPods plugin copy in third_party/;
+        # Swift Package Manager would add a second GoogleMaps and fail the link.
+        run: flutter config --no-enable-swift-package-manager
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Generate iOS project files and pods
         run: |
+          # Generate the iOS project, then set the Podfile to iOS 16 (the Google Maps
+          # plugin needs it; Flutter's generated Podfile has no platform line).
+          flutter build ios --config-only --release
+          python3 - <<'PY'
+          import re
+          p = 'ios/Podfile'
+          s = open(p, encoding='utf-8').read()
+          s = re.sub(r"^#?\s*platform :ios, '[0-9.]+'\s*$", "", s, flags=re.M)
+          s = "platform :ios, '16.0'\n" + s
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
           flutter build ios --release --no-codesign
           cd ios && pod install
 

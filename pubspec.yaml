@@ -144,6 +144,13 @@ flutter_native_splash:
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
+# iOS Google Maps uses a copy of the sdk9 plugin pinned to GoogleMaps 10.x
+# (the stock package pins 9.x, which draws grey tiles on iOS 26). Android and
+# web use the published packages. See third_party/google_maps_flutter_ios_sdk9.
+dependency_overrides:
+  google_maps_flutter_ios_sdk9:
+    path: third_party/google_maps_flutter_ios_sdk9
+
 flutter:
   generate: true
 

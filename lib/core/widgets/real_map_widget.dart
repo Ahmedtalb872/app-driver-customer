@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gmaps;
 import 'package:latlong2/latlong.dart';
@@ -210,11 +211,24 @@ class _RealMapWidgetState extends State<RealMapWidget>
   /// compiled for web" constant, not host-OS-dependent), so it doesn't need
   /// the same guard.
   ///
-  /// iOS always uses flutter_map. The Google Maps SDK that Flutter's plugin
-  /// ships for iOS is version 9, which draws grey tiles without streets on
-  /// iOS 26; flutter_map renders the streets. Android and web keep Google.
+  /// iOS uses Google Maps when a Maps key is built in. iOS additionally needs
+  /// that key: the Google Maps SDK aborts the whole app when a map view is
+  /// created without GMSServices.provideAPIKey (AppDelegate.swift only calls it
+  /// when a key was built in). Without a key iOS falls back to flutter_map.
+  /// iOS uses the GoogleMaps 10 build of the plugin (see pubspec.yaml).
   bool get _useGoogleMaps =>
-      kIsWeb || defaultTargetPlatform == TargetPlatform.android;
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      (defaultTargetPlatform == TargetPlatform.iOS && _hasGoogleMapsKey);
+
+  static bool get _hasGoogleMapsKey {
+    try {
+      return (dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '').trim().isNotEmpty;
+    } catch (_) {
+      // dotenv not loaded - treat as no key.
+      return false;
+    }
+  }
 
   /// Pans/zooms whichever map engine is actually active - see [_useGoogleMaps]
   /// for how that's picked; both controllers need this same call from

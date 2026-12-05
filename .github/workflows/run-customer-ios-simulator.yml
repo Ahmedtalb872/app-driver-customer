@@ -85,6 +85,10 @@ jobs:
           ( sleep 2400; echo "WATCHDOG: still running after 40 minutes, stopping pod/flutter/xcodebuild"; pkill -f "pod install"; pkill -f "flutter build"; pkill -f xcodebuild; pkill -x ruby ) &
           WATCHDOG=$!
           set +e
+          # The Google Maps SDK comes from the CocoaPods plugin (the patched copy in
+          # third_party/). Swift Package Manager would add its own copy of GoogleMaps
+          # next to it and the link fails with duplicate symbols.
+          flutter config --no-enable-swift-package-manager
           echo "== flutter config-only $(date -u +%H:%M:%S)"
           flutter build ios --config-only --simulator --debug -v
           echo "== flutter config-only exit $? $(date -u +%H:%M:%S)"
@@ -146,8 +150,8 @@ jobs:
         env:
           UDID: ${{ steps.sim.outputs.UDID }}
         run: |
-          # iOS draws its map with flutter_map now, not Google Maps.
-          EXPECT=false
+          EXPECT=true
+          if [ "${{ inputs.with_maps_key }}" = "false" ]; then EXPECT=false; fi
           # Screenshot the simulator every 3 seconds while the map test runs,
           # so the run's artifact shows the map itself.
           mkdir -p "$RUNNER_TEMP/shots"
