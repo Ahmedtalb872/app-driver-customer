@@ -289,6 +289,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen>
         return Stack(
           fit: StackFit.expand,
           children: [
+            // Requested: no map on the home screen on iPhone. The map stays
+            // on the other search screens, where iOS uses flutter_map.
+            if (defaultTargetPlatform != TargetPlatform.iOS)
             SizedBox(
               key: ValueKey(mapSize),
               width: mapSize.width,
